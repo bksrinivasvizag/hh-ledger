@@ -1,0 +1,1688 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123d35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HH Ledger">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Hormony House Ledger</title>
+<script src="config.js"></script>
+<style>
+:root{font:16px/1.5 system-ui,sans-serif;color:#152e2a;background:#edf4f1}
+*{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:12px clamp(12px,3vw,32px)}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;background:#123d35;color:white;padding:8px 12px;border-radius:12px}
+h1,h2,p{margin:0}h1{font-size:19px;letter-spacing:-.02em}h2{font-size:21px;margin-bottom:12px}
+.toolbar,.filters,.fields,.cards{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+header .toolbar{gap:8px}header .toolbar>*{font-size:14px;padding:6px 9px}
+.brand{display:flex;align-items:center;gap:8px}
+.view-toggle{min-height:28px;padding:4px 8px;background:#d4f0e3;color:#123d35;border-color:transparent;border-radius:6px;font-size:14px;line-height:1.2}
+.file-state{display:inline-flex;align-items:center;min-height:35px;border-radius:9px;background:#d4f0e3;color:#123d35;font-weight:650}
+.file-state[data-state="pending"],.file-state[data-state="offline"],.file-state[data-state="signin"]{background:#fff1ca;color:#5c4210}
+.file-state[data-state="error"]{background:#fbe1e1;color:#7a1f1f}
+.file-state{padding:0 10px}
+header .account{background:transparent;color:#d4f0e3;border-color:#4f7d72}
+button,input,select{font:inherit;color:#15332d;background:white;border:1px solid #a6bfb6;border-radius:9px;padding:8px 10px;min-width:0;max-width:100%}
+button,label.file{cursor:pointer;font-weight:650}.file,.primary{background:#17634f;color:white;border:1px solid #17634f;border-radius:9px;padding:8px 12px}
+header .file{background:#d4f0e3;color:#123d35}.file:focus-within{outline:3px solid #fff;outline-offset:3px}
+.status{padding:6px 4px}.status:empty{padding:0}
+section,.card{background:white;border:1px solid #d3e4de;border-radius:16px;padding:14px}.cards{align-items:stretch;gap:8px;margin-bottom:8px}
+.card{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;flex:1 1 260px;padding:6px 10px;font-size:14px}
+.card strong{font-size:20px;line-height:1.25;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.card-heading{display:contents}
+.card-heading select{order:1;margin-left:auto;font-size:14px;padding:3px 6px}
+.reports{width:min(100%,360px);margin:12px auto 0;padding:10px 12px}
+.reports h2{font-size:18px;margin-bottom:6px}
+.reports .filters{gap:8px}
+.reports .filters label{flex:1 1 100px;gap:2px}
+.reports select{width:100%;font-size:14px;padding:4px 7px}
+.reports .scroll{margin-top:5px}
+.reports th,.reports td{padding:4px 6px;font-size:14px}
+.reports th:last-child{text-align:right}
+.reports .money{font-variant-numeric:tabular-nums}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid #e1ebe7;padding:8px;vertical-align:top}th{white-space:nowrap}.money{white-space:nowrap;text-align:right}
+.ledger :is(th,td)+:is(th,td){border-left:1px solid #dce9e3;padding-left:12px}
+.cell-edit{flex:none;padding:2px 5px;font-size:13px;line-height:1.25}
+.transaction-scroll{overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;max-height:55vh}
+.transaction-scroll table{table-layout:fixed;min-width:960px}
+.transaction-scroll .date-col{width:178px}
+.transaction-scroll .description-col{width:30%}
+.transaction-scroll .amount-col{width:143px}
+.transaction-scroll .balance-col{width:133px}
+.transaction-scroll td:last-child{overflow-wrap:anywhere;white-space:pre-wrap}
+.editable-value{display:flex;align-items:flex-start;gap:5px;white-space:nowrap}
+.editable-value span{min-width:0}
+.editable-value.description span{white-space:pre-wrap;overflow-wrap:anywhere}
+.money .editable-value{justify-content:flex-end}
+.inline-editor{display:grid;gap:4px}
+.inline-editor input{width:100%;font-size:14px;padding:4px 6px}
+.inline-controls{display:flex;justify-content:flex-end;gap:4px}
+.delete-entry{color:#9c2929;border-color:#d7a5a5}
+.row-tools{display:flex;gap:3px;flex:none}
+.row-tools>button{width:19px;height:20px;padding:0;font-size:13px;line-height:1}
+.row-tools .highlight-entry{background:var(--swatch,#fff);border-radius:4px}
+.highlight-palette{position:fixed;inset:auto;margin:0;padding:6px;border:1px solid #a6bfb6;border-radius:8px;background:#fff;box-shadow:0 4px 14px #152e2a26}
+.highlight-palette:popover-open{display:flex;gap:4px}
+.highlight-palette button{width:24px;height:24px;padding:0;border-radius:4px;background:var(--swatch,#fff)}
+.highlight-palette button[aria-pressed="true"]{outline:2px solid #17634f;outline-offset:1px}
+.transaction-scroll tr.highlighted td{background:var(--row-highlight)}
+.transaction-scroll::-webkit-scrollbar{width:13px;height:13px}
+.transaction-scroll::-webkit-scrollbar-track,.transaction-scroll::-webkit-scrollbar-corner{background:#e4efeb}
+.transaction-scroll::-webkit-scrollbar-thumb{background:#589381;border:2px solid #e4efeb;border-radius:8px}
+.transaction-scroll::-webkit-scrollbar-thumb:hover{background:#17634f}
+.transaction-scroll th{position:sticky;top:0;background:#fff;z-index:1}
+label:not(.file){font-size:14px;font-weight:600;display:grid;gap:4px}.fields>*{flex:1 1 105px}.filters>*{flex:1 1 120px}
+.entry{padding:8px 10px}
+.entry form{display:flex;align-items:end;gap:6px 8px;flex-wrap:wrap}
+.entry .fields{flex:1 1 570px;gap:5px 8px;min-width:0}
+.entry .fields label{gap:2px;line-height:1.25}
+.entry .toolbar{gap:6px}
+.filters>.close-search{flex:0 0 auto;font-size:14px}
+.transactions-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.transactions-heading h2{margin:0}
+.transactions-heading button{font-size:14px;padding:4px 9px}
+.entry input,.entry button{font-size:14px;padding:5px 8px;min-height:34px}
+.period-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.period-tabs button{padding:5px 9px;font-size:14px}
+.period-tabs button[aria-pressed="true"]{background:#17634f;border-color:#17634f;color:white}
+[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}input:focus-visible,button:focus-visible{outline:3px solid #29927a;outline-offset:2px}
+</style>
+<main>
+<header>
+ <div class="brand"><h1>Hormony House Ledger</h1><button class="view-toggle" id="viewToggle" type="button" disabled>Reports</button></div>
+ <div class="toolbar">
+  <span id="fileState" class="file-state" role="status" hidden></span>
+  <button type="button" id="syncNow" hidden>Sync now</button>
+  <button class="file" id="signIn" type="button" hidden>Sign in with Microsoft</button>
+  <button class="account" id="signOut" type="button" hidden>Sign out</button>
+ </div>
+</header>
+<p id="status" class="status" role="status">Loading…</p>
+<div id="workspace" hidden>
+ <div id="ledgerView">
+ <div class="cards">
+  <div class="card"><div class="card-heading"><span>Income</span><select id="incomePeriod" aria-label="Income period"><option value="month">This month</option><option value="year">This year</option></select></div><strong id="income"></strong></div>
+  <div class="card"><div class="card-heading"><span>Expenses</span><select id="expensePeriod" aria-label="Expenses period"><option value="month">This month</option><option value="year">This year</option></select></div><strong id="expense"></strong></div>
+  <div class="card">Current balance<strong id="balance"></strong></div>
+ </div>
+ <div class="layout">
+  <section class="entry">
+   <form id="entry" aria-label="Transaction entry">
+    <div class="fields">
+     <label>Date<input id="date" type="date" required></label>
+     <label>Description<input id="description" list="descriptionSuggestions" autocomplete="off" required maxlength="240"></label>
+     <datalist id="descriptionSuggestions"></datalist>
+     <label>Income (₹)<input id="inAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
+     <label>Expense (₹)<input id="outAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
+     <label>Remarks<input id="remarks" maxlength="500"></label>
+    </div>
+    <div class="toolbar"><button class="primary" id="submit">Add entry</button></div>
+   </form>
+  </section>
+  <section class="ledger">
+   <div class="transactions-heading"><h2>Transactions</h2><button type="button" id="toggleSearch" aria-controls="searchFilters" aria-expanded="false">Search</button></div>
+   <div class="filters" id="searchFilters" hidden>
+    <label>Search<input id="search" type="search" placeholder="Description or remarks"></label>
+    <label>From<input id="from" type="date"></label>
+    <label>To<input id="to" type="date"></label>
+    <button type="button" class="close-search" id="closeSearch" hidden>Close search results</button>
+   </div>
+   <p id="count" class="status"></p>
+   <div id="transactionScroll" class="scroll transaction-scroll" tabindex="0" role="region" aria-label="Scrollable transactions"><table><colgroup><col class="date-col"><col class="description-col"><col class="amount-col"><col class="amount-col"><col id="balanceColumn" class="balance-col"><col></colgroup><thead><tr><th>Date</th><th>Description</th><th>Income</th><th>Expense</th><th id="balanceHeading">Balance</th><th>Remarks</th></tr></thead><tbody id="transactions"></tbody></table></div>
+   <nav aria-label="Transaction periods">
+    <div id="monthTabs" class="period-tabs" role="group" aria-label="Months"></div>
+    <div id="yearTabs" class="period-tabs" role="group" aria-label="Years"></div>
+   </nav>
+   <div class="period-tabs"><button id="exportExcel">Export to new Excel file</button><button id="csv">Export as CSV</button></div>
+  </section>
+ </div>
+ </div>
+ <section class="reports" id="reportsView" hidden>
+  <h2>Reports</h2>
+  <div class="filters">
+   <label>Month<select id="reportMonth"><option value="all">All months</option></select></label>
+   <label>Year<select id="reportYear"><option value="all">All years</option></select></label>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Month</th><th>Expenses</th></tr></thead><tbody id="report"></tbody></table></div>
+ </section>
+</div>
+</main>
+<script>
+'use strict';
+const utf8 = new TextEncoder();
+const decoder = new TextDecoder();
+const get = id => document.getElementById(id);
+const mainNS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const relationNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const money = new Intl.NumberFormat('en-IN', {style:'currency', currency:'INR'});
+const columns = ['Date','Description','Income','Expense','Balance','Remarks'];
+const crcTable = Array.from({length:256}, (_, byte) => {
+  for (let bit=0; bit<8; bit++) byte = (byte >>> 1) ^ ((byte & 1) ? 0xedb88320 : 0);
+  return byte;
+});
+const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const highlightColors={yellow:'#fff3ce',green:'#dcf3da',blue:'#dceeff',pink:'#fbe1ec',purple:'#eee2fa'};
+const highlightFormula=color=>'N("Hormony House highlight '+color+'")=0';
+function excelHighlights(sheet) {
+  const rules=[];
+  for (const range of all(sheet,'conditionalFormatting')) {
+    for (const rule of range.children) {
+      const formula=local(rule,'formula')?.textContent;
+      const color=Object.keys(highlightColors).find(name=>highlightFormula(name)===formula);
+      if (color) rules.push({range,rule,color});
+    }
+  }
+  return rules;
+}
+let workbook, activeEditor, selectedYear, selectedMonth;
+const excelType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+async function fingerprint(buffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+function currentPeriod() {
+  const today=new Date();
+  return {year:today.getFullYear(),month:today.getMonth()+1};
+}
+function goToCurrentMonth() {
+  const {year,month}=currentPeriod();
+  selectedYear=year;
+  selectedMonth=month;
+}
+const status = message => { get('status').textContent = message; };
+const unsupported = message => { throw new Error(message); };
+const local = (node, name) => Array.from(node.children).find(child => child.localName === name);
+const all = (node, name) => Array.from(node.getElementsByTagNameNS('*', name));
+const xml = bytes => {
+  const document = new DOMParser().parseFromString(decoder.decode(bytes), 'application/xml');
+  if (document.documentElement.localName === 'parsererror') unsupported('A workbook part could not be read.');
+  return document;
+};
+function readZip(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const parts = new Map();
+  let end = bytes.length - 22;
+  while (end >= Math.max(0, bytes.length - 65557) && view.getUint32(end,true) !== 0x06054b50) end--;
+  if (end < 0 || view.getUint32(end,true) !== 0x06054b50) unsupported('Choose a valid .xlsx workbook.');
+  const count = view.getUint16(end+10,true);
+  let offset = view.getUint32(end+16,true);
+  for (let index=0; index<count; index++) {
+    if (view.getUint32(offset,true) !== 0x02014b50) unsupported('The Excel file has an unsupported ZIP format.');
+    const flags = view.getUint16(offset+8,true);
+    if (flags & 1) unsupported('This workbook is encrypted.');
+    const method = view.getUint16(offset+10,true);
+    const crc = view.getUint32(offset+16,true);
+    const length = view.getUint32(offset+20,true);
+    const size = view.getUint32(offset+24,true);
+    const nameLength = view.getUint16(offset+28,true);
+    const extra = view.getUint16(offset+30,true);
+    const comment = view.getUint16(offset+32,true);
+    const position = view.getUint32(offset+42,true);
+    const name = decoder.decode(bytes.subarray(offset+46,offset+46+nameLength));
+    if (view.getUint32(position,true) !== 0x04034b50) unsupported('The Excel file has a damaged ZIP entry.');
+    const start = position+30+view.getUint16(position+26,true)+view.getUint16(position+28,true);
+    parts.set(name,{method, crc, size, bytes:bytes.subarray(start,start+length)});
+    offset += 46+nameLength+extra+comment;
+  }
+  return parts;
+}
+async function readPart(parts, name) {
+  const part = parts.get(name);
+  if (!part) unsupported('The selected workbook is missing '+name+'.');
+  if (part.method === 0) return part.bytes;
+  if (part.method !== 8) unsupported('The workbook uses an unsupported compression format.');
+  if (typeof DecompressionStream === 'undefined') unsupported('Open the app in a current version of your browser.');
+  const stream = new Blob([part.bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function storedPart(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+  return {method:0, crc:(crc ^ 0xffffffff) >>> 0, size:bytes.length, bytes};
+}
+function zip(parts) {
+  const chunks=[], directory=[];
+  let position=0, directorySize=0;
+  const header = length => new DataView(new ArrayBuffer(length));
+  const u16 = (view, offset, value) => view.setUint16(offset,value,true);
+  const u32 = (view, offset, value) => view.setUint32(offset,value,true);
+  for (const [path, part] of parts) {
+    const name = utf8.encode(path);
+    const record = header(30);
+    u32(record,0,0x04034b50);u16(record,4,20);u16(record,6,0x800);u16(record,8,part.method);u16(record,12,33);
+    u32(record,14,part.crc);u32(record,18,part.bytes.length);u32(record,22,part.size);u16(record,26,name.length);
+    chunks.push(record.buffer,name,part.bytes);
+    const central = header(46);
+    u32(central,0,0x02014b50);u16(central,4,20);u16(central,6,20);u16(central,8,0x800);
+    u16(central,10,part.method);u16(central,14,33);u32(central,16,part.crc);u32(central,20,part.bytes.length);
+    u32(central,24,part.size);u16(central,28,name.length);u32(central,42,position);
+    directory.push(central.buffer,name);
+    directorySize += 46+name.length;
+    position += 30+name.length+part.bytes.length;
+  }
+  const end = header(22);
+  u32(end,0,0x06054b50);u16(end,8,parts.size);u16(end,10,parts.size);
+  u32(end,12,directorySize);u32(end,16,position);
+  return new Blob([...chunks,...directory,end.buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function dateText(value,epoch) {
+  if (typeof value==='number' && value>=1 && value<=2958465) {
+    return new Date(epoch+Math.floor(value)*86400000).toISOString().slice(0,10);
+  }
+  const text=String(value??'').trim();
+  // Some older rows store dates as US-style text, such as 9/19/2016.
+  const slash=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  if (!slash) return text;
+  const iso=slash[3]+'-'+slash[1].padStart(2,'0')+'-'+slash[2].padStart(2,'0');
+  const day=new Date(iso+'T00:00:00Z');
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0,10)===iso ? iso : text;
+}
+// These legacy dates are retained in Excel and listed separately for review.
+function needsDateReview(record) {
+  return (record.date==='1900-01-25' && record.description==='Tenthouse' && record.expense===100)
+    || (record.date==='2027-07-16' && record.description==='7093301947' &&
+      record.income===189 && record.expense===189 && record.remarks==='amazon pay balance');
+}
+const asNumber = value => value === null || value === '' ? null :
+  (Number.isFinite(Number(value)) ? Number(value) : null);
+const pennies = value => Math.round(Number(value ?? 0)*100);
+const columnIndex = column => column.charCodeAt(0) - 65;
+const displayDate = value => value.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3-$2-$1');
+function workbookStorage(mode, value, key='recent') {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('hormony-house-ledger',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('files');
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(new Error('Workbook storage is busy.'));
+    request.onsuccess=()=>{
+      const database=request.result;
+      try {
+        const transaction=database.transaction('files',mode);
+        const store=transaction.objectStore('files');
+        const result=mode==='readwrite' ? store.put(value,key) : store.get(key);
+        transaction.oncomplete=()=>{database.close();resolve(result.result);};
+        transaction.onabort=()=>{database.close();reject(transaction.error);};
+      } catch(error) {database.close();reject(error);}
+    };
+  });
+}
+function readCell(node, strings) {
+  const type = node.getAttribute('t');
+  const value = local(node,'v')?.textContent ?? '';
+  if (type === 's') return strings[Number(value)];
+  if (type === 'inlineStr') return all(node,'t').map(text=>text.textContent).join('');
+  if (type === 'e' || type === 'str' || type === 'd' || value === '') return value || null;
+  return asNumber(value) ?? value;
+}
+async function openFile(file) {
+  if (file.size > 25*1024*1024) unsupported('Choose an Excel ledger smaller than 25 MB.');
+  const buffer=await file.arrayBuffer();
+  const hash=await fingerprint(buffer);
+  const parts = readZip(buffer);
+  const book = xml(await readPart(parts,'xl/workbook.xml'));
+  const sheets = all(book,'sheet');
+  if (sheets.length !== 1) unsupported('Choose a workbook with one ledger tab.');
+  const sheetId = sheets[0].getAttributeNS(relationNS,'id');
+  const rels = xml(await readPart(parts,'xl/_rels/workbook.xml.rels'));
+  const relation = all(rels,'Relationship').find(item=>item.getAttribute('Id')===sheetId);
+  if (!relation) unsupported('The workbook has no readable ledger tab.');
+  const target = relation.getAttribute('Target');
+  const sheetPath = target.startsWith('/') ? target.slice(1) : 'xl/'+target;
+  const sheet = xml(await readPart(parts,sheetPath));
+  const data = all(sheet,'sheetData')[0];
+  if (!data) unsupported('The selected sheet has no worksheet data.');
+  const strings = parts.has('xl/sharedStrings.xml')
+    ? all(xml(await readPart(parts,'xl/sharedStrings.xml')),'si').map(item=>all(item,'t').map(text=>text.textContent).join('')) : [];
+  const rows = new Map();
+  const records = [];
+  let dateStyle=null, balanceStyle=null, lastBalance=null, lastUsed=1;
+  const epoch = Date.UTC(all(book,'workbookPr')[0]?.getAttribute('date1904') === '1' ? 1904 : 1899,
+    all(book,'workbookPr')[0]?.getAttribute('date1904') === '1' ? 0 : 11,
+    all(book,'workbookPr')[0]?.getAttribute('date1904') === '1' ? 1 : 30);
+  for (const row of data.children) {
+    const number = Number(row.getAttribute('r'));
+    rows.set(number,row);
+    const values = Array(6).fill(null);
+    for (const cell of row.children) {
+      const col = cell.getAttribute('r').replace(/\d+$/,'');
+      const value = readCell(cell,strings);
+      if (!/^[A-F]$/.test(col)) {
+        if (value !== null || local(cell,'f')) unsupported('Choose a ledger containing only the six supported columns.');
+        continue;
+      }
+      values[columnIndex(col)] = value;
+      if (number>1 && col === 'A' && typeof value === 'number') dateStyle=cell.getAttribute('s');
+      if (number>1 && col === 'E' && typeof value === 'number') balanceStyle=cell.getAttribute('s');
+    }
+    if (number === 1) {
+      if (!columns.every((name,index)=>String(values[index]).trim().toLowerCase()===name.toLowerCase()))
+        unsupported('Row 1 must contain Date, Description, Income, Expense, Balance, and Remarks in that order.');
+      continue;
+    }
+    if (values.every(value=>value===null || value==='')) continue;
+    lastUsed=number;
+    const balance=asNumber(values[4]);
+    if (balance!==null) lastBalance={row:number,value:balance};
+    records.push({row:number,date:dateText(values[0],epoch),description:String(values[1]??''),
+      income:asNumber(values[2]),expense:asNumber(values[3]),balance,remarks:String(values[5]??''),fresh:false,
+      deleted:row.getAttribute('hidden')==='1' && [0,1,2,3,5].every(index=>values[index]===null || values[index]==='')});
+  }
+  if (!rows.has(1)) unsupported('The six column headers must be in row 1.');
+  const reviewedDates=new Set();
+  for (const record of records) {
+    if (needsDateReview(record) && !reviewedDates.has(record.date)) {
+      record.dateReview=true;
+      reviewedDates.add(record.date);
+    }
+  }
+  repairOpeningBalance(rows,records);
+  const savedRules=excelHighlights(sheet);
+  const colors=new Map();
+  for (const {range,color} of savedRules) {
+    for (const ref of range.getAttribute('sqref').split(/\s+/)) {
+      const addresses=ref.match(/^A(\d+):F(\d+)$/);
+      if (!addresses) continue;
+      for (let row=Number(addresses[1]);row<=Number(addresses[2]) && row<=lastUsed;row++) colors.set(row,color);
+    }
+  }
+  if (!savedRules.length) {
+    try {
+      const saved=await workbookStorage('readonly',undefined,'highlights:'+hash)??[];
+      for (const item of saved) {
+        const [row,color]=Array.isArray(item)?item:[item,'yellow'];
+        if (Object.hasOwn(highlightColors,color)) colors.set(row,color);
+      }
+    } catch {}
+  }
+  for (const record of records) record.highlightColor=colors.get(record.row);
+  return {name:file.name,parts,sheetPath,sheet,data,rows,records,epoch,dateStyle,balanceStyle,lastBalance,lastUsed,hash};
+}
+function repairOpeningBalance(rows,records) {
+  // The reconciled ledger originally recorded a fixed 2022 opening of -4166.
+  const balances=new Map(records.map(record=>[record.row,record]));
+  const repairs=new Map();
+  const shared=new Map();
+  let openingFound=false;
+  for (const record of records) {
+    const cell=Array.from(rows.get(record.row).children).find(item=>item.getAttribute('r')==='E'+record.row);
+    const formula=cell&&local(cell,'f');
+    if (!formula) continue;
+    const id=formula.getAttribute('si');
+    let expression=formula.textContent;
+    if (id!==null && expression) shared.set(id,{row:record.row,expression});
+    if (cell.getAttribute('t')!=='e' || local(cell,'v')?.textContent!=='#REF!') continue;
+    const line=record.row;
+    if (record.date==='2022-01-03' && record.income===10000 &&
+        expression==='SUM(#REF!+C'+line+'-D'+line+')') {
+      expression='SUM(-4166+C'+line+'-D'+line+')';
+      openingFound=true;
+      repairs.set(line,{record,cell,formula,expression,value:-4166+record.income-(record.expense??0)});
+      continue;
+    }
+    if (!openingFound) continue;
+    if (!expression && id!==null && shared.has(id)) {
+      const anchor=shared.get(id);
+      expression=anchor.expression.replace(/([CDE])(\d+)/g,(_,col,row)=>col+(Number(row)+line-anchor.row));
+    }
+    const pattern=/^SUM\(E(\d+)\+C(\d+)-D(\d+)\)$/.exec(expression);
+    if (!pattern || Number(pattern[2])!==line || Number(pattern[3])!==line) continue;
+    const previous=Number(pattern[1]);
+    const base=repairs.get(previous)?.value??balances.get(previous)?.balance;
+    if (!Number.isFinite(base)) continue;
+    repairs.set(line,{record,cell,formula,value:base+(record.income??0)-(record.expense??0)});
+  }
+  for (const {record,cell,formula,expression,value} of repairs.values()) {
+    if (expression) formula.textContent=expression;
+    cell.removeAttribute('t');
+    local(cell,'v').textContent=value;
+    record.balance=value;
+  }
+}
+function setCell(row, column, type, value, style, formula) {
+  const address = column+row.getAttribute('r');
+  let cell = Array.from(row.children).find(item=>item.getAttribute('r')===address);
+  if (!cell) {
+    cell=workbook.sheet.createElementNS(mainNS,'c');
+    cell.setAttribute('r',address);
+    const following=Array.from(row.children).find(item=>item.getAttribute('r').localeCompare(address)>0);
+    row.insertBefore(cell,following??null);
+  }
+  cell.replaceChildren();
+  cell.removeAttribute('t');
+  if (style!==null && style!==undefined) cell.setAttribute('s',style);
+  const append = (parent,name,text) => {
+    const element=workbook.sheet.createElementNS(mainNS,name);
+    if (text!==undefined) element.textContent=text;
+    parent.append(element);
+    return element;
+  };
+  if (formula) append(cell,'f',formula);
+  if (value===null || value==='') return;
+  if (type==='text') {
+    cell.setAttribute('t','inlineStr');
+    const string = append(append(cell,'is'),'t',value);
+    string.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+  } else if (type==='date' && style==null) {
+    cell.setAttribute('t','d');
+    append(cell,'v',value);
+  } else append(cell,'v',type==='date' ? (Date.parse(value)-workbook.epoch)/86400000 : value);
+}
+function writeRecord(record) {
+  let row=workbook.rows.get(record.row);
+  if (!row) {
+    row=workbook.sheet.createElementNS(mainNS,'row');
+    row.setAttribute('r',record.row);
+    workbook.data.append(row);
+    workbook.rows.set(record.row,row);
+  }
+  setCell(row,'A','date',record.date,workbook.dateStyle);
+  setCell(row,'B','text',record.description);
+  setCell(row,'F','text',record.remarks);
+  setCell(row,'C','number',record.income);
+  setCell(row,'D','number',record.expense);
+}
+function planBalanceChanges(edited, income, expense, carryOpeningBalances=false) {
+  const deltas=new Map();
+  const amountDelta={C:pennies(income)-pennies(edited.income),D:pennies(expense)-pennies(edited.expense)};
+  if (!amountDelta.C && !amountDelta.D) return deltas;
+  if (edited.balance===null) unsupported('This row has no recorded balance. Edit its amount in Excel.');
+  const anchors=new Map();
+  let previous=0;
+  for (const record of workbook.records) {
+    if (record.fresh || record.balance===null) continue;
+    const node=workbook.rows.get(record.row);
+    const cell=Array.from(node.children).find(child=>child.getAttribute('r')==='E'+record.row);
+    const formula=cell && local(cell,'f');
+    let expression=formula?.textContent;
+    if (formula?.getAttribute('t')==='shared') {
+      const key=formula.getAttribute('si');
+      if (expression) anchors.set(key,{row:record.row,expression});
+      else if (record.row>=edited.row) {
+        const anchor=anchors.get(key);
+        if (!anchor) unsupported('This shared Balance formula could not be read. Edit the amount in Excel.');
+        expression=anchor.expression.replace(/([CDE])(\d+)/g,(_,col,row)=>col+(Number(row)+record.row-anchor.row));
+      }
+    }
+    if (record.row<edited.row) continue;
+    // New entries use single-cell SUMs so blank amount cells contribute zero.
+    // For numeric amount changes, those terms have the same delta as the cells.
+    const arithmetic=expression?.startsWith('ROUND(')
+      ? expression.replace(/SUM\(([CD]\d+)\)/g,'$1') : expression;
+    let delta=0;
+    const ownDelta=record===edited ? amountDelta.C-amountDelta.D : 0;
+    if (!formula) {
+      if (record===edited) delta=ownDelta+previous;
+      else if (carryOpeningBalances || record.deleted || record.income!==null || record.expense!==null) delta=previous;
+    } else if (/^(?:SUM|ROUND)\((?:-?\d+(?:\.\d+)?\+)?(?:[CDE]\d+[+-])*[CDE]\d+(?:,2)?\)$/.test(arithmetic)) {
+      for (const [,sign,col,address] of arithmetic.matchAll(/([+-]?)([CDE])(\d+)/g)) {
+        const row=Number(address);
+        const change=col==='E' ? deltas.get(row)?.delta??0 : row===edited.row ? amountDelta[col] : 0;
+        delta+=(sign==='-'?-1:1)*change;
+      }
+    } else if (expression?.startsWith('IF(COUNT(') && expression.includes('+SUM(C'+record.row+')-SUM(D'+record.row+')')) {
+      delta=previous+ownDelta;
+    } else {
+      unsupported('A Balance formula in this workbook could not be recalculated safely. Edit the amount in Excel.');
+    }
+    deltas.set(record.row,{delta,record,cell});
+    previous=delta;
+  }
+  return deltas;
+}
+function applyBalanceChanges(deltas) {
+  for (const {delta,record,cell} of deltas.values()) {
+    if (!delta) continue;
+    record.balance=(pennies(record.balance)+delta)/100;
+    local(cell,'v').textContent=record.balance;
+  }
+  const last=workbook.records.findLast(record=>!record.fresh && record.balance!==null);
+  if (last) workbook.lastBalance={row:last.row,value:last.balance};
+}
+function calculateNewBalances() {
+  let prior=workbook.lastBalance?.row;
+  let total=pennies(workbook.lastBalance?.value);
+  for (const record of workbook.records.filter(record=>record.fresh)) {
+    total += pennies(record.income)-pennies(record.expense);
+    record.balance=total/100;
+    const row=record.row;
+    const previous=prior ? 'E'+prior+'+' : '';
+    const node=workbook.rows.get(row);
+    const balanceCell=Array.from(node.children).find(cell=>cell.getAttribute('r')==='E'+row);
+    const preparedFormula=balanceCell && local(balanceCell,'f')?.textContent;
+    setCell(node,'E','number',record.balance,workbook.balanceStyle,
+      preparedFormula || 'ROUND('+previous+'SUM(C'+row+')-SUM(D'+row+'),2)');
+    prior=row;
+  }
+}
+function insertBackdatedEntry(entry) {
+  const dated=workbook.records.filter(record=>/^\d{4}-\d{2}$/.test(monthKey(record)));
+  if (!dated.some(record=>record.date>entry.date)) return false;
+  const anchor=dated.filter(record=>record.date<=entry.date).sort((a,b)=>
+    b.date.localeCompare(a.date)||b.row-a.row)[0];
+  const position=anchor?anchor.row+1:dated[0].row;
+  if (position>workbook.lastUsed) return false;
+  const original=workbook;
+  const sheet=original.sheet.cloneNode(true);
+  const data=all(sheet,'sheetData')[0];
+  const records=original.records.map(record=>({...record,fresh:false}));
+  const prior=records.findLast(record=>record.row<position && record.balance!==null);
+  const following=records.find(record=>record.row>=position && record.balance!==null);
+  const rows=new Map();
+  const shift=row=>row>=position?row+1:row;
+  const cellRef=/(?<![A-Z0-9_.])([$]?[A-Z]{1,3})([$]?)(\d+)(?![A-Z0-9_.(])/g;
+  const anchors=new Map();
+  try {
+    if (all(sheet,'tablePart').length || all(sheet,'mergeCell').length) {
+      unsupported('This workbook has Excel structures that require inserting rows in Excel.');
+    }
+    for (const row of data.children) {
+      const previousRow=Number(row.getAttribute('r'));
+      const number=shift(previousRow);
+      row.setAttribute('r',number);
+      rows.set(number,row);
+      for (const cell of row.children) {
+        const address=cell.getAttribute('r');
+        const column=address.replace(/\d+$/,'');
+        cell.setAttribute('r',column+number);
+        const formula=local(cell,'f');
+        if (!formula) continue;
+        let expression=formula.textContent;
+        const type=formula.getAttribute('t');
+        if (type==='shared') {
+          const id=formula.getAttribute('si');
+          if (expression) anchors.set(id,{expression,row:previousRow,column});
+          else {
+            const base=anchors.get(id);
+            if (!base || base.column!==column) unsupported('This shared formula requires inserting the row in Excel.');
+            expression=base.expression.replace(cellRef,(_,letters,fixed,line)=>
+              letters+fixed+(Number(line)+(fixed?0:previousRow-base.row)));
+          }
+          for (const attribute of ['t','si','ref']) formula.removeAttribute(attribute);
+        } else if (type) unsupported('This formula requires inserting the row in Excel.');
+        if (/[!\[\]"]/.test(expression.replaceAll('""',''))) unsupported('This formula requires inserting the row in Excel.');
+        formula.textContent=expression.replace(cellRef,(_,letters,fixed,line)=>
+          letters+fixed+shift(Number(line)));
+        if (column==='E' && previousRow===following?.row && prior) {
+          // Reconnect the first following balance to the newly inserted entry.
+          formula.textContent=formula.textContent.replace(cellRef,(match,letters,fixed,line)=>
+            letters==='E' && !fixed && Number(line)===prior.row ? 'E'+position : match);
+        }
+      }
+    }
+    for (const record of records) record.row=shift(record.row);
+    const inserted={...entry,row:position,fresh:false,income:null,expense:null,balance:prior?.balance??0};
+    records.splice(records.findIndex(record=>record.row>position),0,inserted);
+    workbook={...original,sheet,data,rows,records,lastUsed:original.lastUsed+1,rowStructureChanged:true};
+    const row=sheet.createElementNS(mainNS,'row');
+    row.setAttribute('r',position);
+    data.insertBefore(row,Array.from(data.children).find(node=>Number(node.getAttribute('r'))>position)??null);
+    rows.set(position,row);
+    const opening=prior?'E'+prior.row+'+':'';
+    setCell(row,'E','number',inserted.balance,workbook.balanceStyle,
+      'ROUND('+opening+'C'+position+'-D'+position+',2)');
+    const deltas=planBalanceChanges(inserted,entry.income,entry.expense,true);
+    Object.assign(inserted,{income:entry.income,expense:entry.expense});
+    writeRecord(inserted);
+    applyBalanceChanges(deltas);
+    const originalFinal=original.records.findLast(record=>record.balance!==null);
+    if (pennies(workbook.lastBalance?.value)!==pennies(originalFinal?.balance)+pennies(entry.income)-pennies(entry.expense)) {
+      unsupported('The inserted entry could not be carried through all Balance formulas safely.');
+    }
+    return true;
+  } catch(error) {
+    workbook=original;
+    throw error;
+  }
+}
+function filtered() {
+  const query=get('search').value.trim().toLowerCase();
+  const from=get('from').value, to=get('to').value;
+  return workbook.records.filter(record=>!record.deleted && [record.description,record.remarks].some(value=>value.toLowerCase().includes(query)) &&
+    (!from || record.date>=from) && (!to || record.date<=to))
+    .sort((a,b)=>{
+      const dated=record=>/^\d{4}-\d{2}-\d{2}$/.test(record.date);
+      return Number(dated(b))-Number(dated(a)) ||
+        (dated(a) && dated(b)?b.date.localeCompare(a.date):0) || b.row-a.row;
+    });
+}
+function searchActive() {
+  return Boolean(get('search').value.trim() || get('from').value || get('to').value);
+}
+function tableCell(row, value, numeric=false) {
+  const cell=row.insertCell();
+  cell.textContent=value;
+  if (numeric) cell.className='money';
+  return cell;
+}
+function editCell(row, value, record, field, label, numeric=false) {
+  const cell=tableCell(row,'',numeric);
+  const content=document.createElement('div');
+  content.className=field==='description'||field==='remarks'?'editable-value description':'editable-value';
+  const text=document.createElement('span');
+  text.textContent=value;
+  const button=document.createElement('button');
+  button.className='cell-edit';
+  button.textContent='✎';
+  button.title='Edit '+label;
+  button.setAttribute('aria-label','Edit '+label+' for '+(record.description||'row '+record.row));
+  button.type='button';
+  button.onclick=()=>editInline(cell,content,record,field,label);
+  if (field==='date' && (record.income!==null || record.expense!==null)) {
+    const tools=document.createElement('span');
+    tools.className='row-tools';
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.className='cell-edit delete-entry';
+    remove.textContent='×';
+    remove.title='Delete entry';
+    remove.setAttribute('aria-label','Delete '+(record.description||'transaction'));
+    remove.onclick=()=>deleteTransaction(record);
+    const highlight=document.createElement('button');
+    highlight.type='button';
+    highlight.className='cell-edit highlight-entry';
+    highlight.title='Choose row highlight color';
+    highlight.setAttribute('aria-label','Highlight '+(record.description||'transaction'));
+    highlight.setAttribute('aria-expanded','false');
+    highlight.style.setProperty('--swatch',highlightColors[record.highlightColor]??'#fff');
+    highlight.onclick=()=>chooseHighlight(highlight,row,record);
+    tools.append(highlight,remove);
+    content.append(tools);
+  }
+  content.append(text,button);
+  cell.append(content);
+}
+function paintHighlight(row,color) {
+  row.classList.toggle('highlighted',Boolean(color));
+  row.style.setProperty('--row-highlight',highlightColors[color]??'');
+}
+function chooseHighlight(trigger,row,record) {
+  const existing=trigger.parentElement.querySelector('.highlight-palette:popover-open');
+  if (existing) {existing.hidePopover();return;}
+  const palette=document.createElement('div');
+  palette.className='highlight-palette';
+  palette.setAttribute('popover','auto');
+  palette.setAttribute('role','group');
+  palette.setAttribute('aria-label','Row highlight colors');
+  for (const [color,value] of [...Object.entries(highlightColors),['none','#fff']]) {
+    const option=document.createElement('button');
+    option.type='button';
+    option.style.setProperty('--swatch',value);
+    option.title=color[0].toUpperCase()+color.slice(1);
+    option.setAttribute('aria-label',option.title);
+    option.setAttribute('aria-pressed',String(color===(record.highlightColor??'none')));
+    option.onclick=()=>{
+      const next=color==='none'?undefined:color;
+      palette.hidePopover();
+      trigger.focus();
+      if (next===record.highlightColor || !userChange({type:'highlight',target:targetOf(record),color:next??null})) return;
+      paintHighlight(row,record.highlightColor);
+      trigger.style.setProperty('--swatch',value);
+    };
+    palette.append(option);
+  }
+  palette.addEventListener('toggle',event=>{
+    if (event.newState==='closed') {
+      trigger.setAttribute('aria-expanded','false');
+      palette.remove();
+    }
+  });
+  trigger.parentElement.append(palette);
+  palette.showPopover();
+  const anchor=trigger.getBoundingClientRect();
+  const left=Math.max(4,Math.min(anchor.left,innerWidth-palette.offsetWidth-4));
+  const top=anchor.bottom+palette.offsetHeight+8<=innerHeight
+    ? anchor.bottom+4 : Math.max(4,anchor.top-palette.offsetHeight-4);
+  palette.style.left=left+'px';
+  palette.style.top=top+'px';
+  trigger.setAttribute('aria-expanded','true');
+  palette.querySelector('[aria-pressed="true"]').focus();
+}
+function editInline(cell,content,record,field,label) {
+  activeEditor?.(false);
+  const editor=document.createElement('form');
+  editor.className='inline-editor';
+  const input=document.createElement('input');
+  const column={date:'A',description:'B',income:'C',expense:'D',remarks:'F'}[field];
+  const amount=column==='C'||column==='D';
+  input.type=amount?'number':field==='date'?'date':'text';
+  input.value=record[field]??'';
+  input.setAttribute('aria-label','Edit '+label);
+  if (amount) {input.step='.01';input.inputMode='decimal';}
+  if (field==='date' || field==='description') input.required=Boolean(record[field]);
+  if (field==='description' || field==='remarks') input.maxLength=field==='description'?240:500;
+  const controls=document.createElement('div');
+  controls.className='inline-controls';
+  const save=document.createElement('button');
+  save.className='cell-edit primary';
+  save.textContent='✓';
+  save.setAttribute('aria-label','Save '+label);
+  const cancel=document.createElement('button');
+  cancel.type='button';
+  cancel.className='cell-edit';
+  cancel.textContent='×';
+  cancel.setAttribute('aria-label','Cancel edit');
+  const close=focus=>{
+    cell.replaceChildren(content);
+    activeEditor=null;
+    if (focus) content.querySelector('button[title^="Edit"]').focus();
+  };
+  cancel.onclick=()=>close(true);
+  editor.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();close(true);}};
+  editor.onsubmit=event=>{
+    event.preventDefault();
+    if (!input.reportValidity()) return;
+    const value=amount?asNumber(input.value):input.value.trim();
+    if (value===record[field]) {close(true);return;}
+    if (field==='description' && record.description && !value) {
+      status('Enter a description.');return;
+    }
+    if (!userChange({type:'edit',target:targetOf(record),field,value})) return;
+    const viewport=get('transactionScroll');
+    const scrollTop=viewport.scrollTop;
+    render();
+    viewport.scrollTop=scrollTop;
+  };
+  controls.append(save,cancel);
+  editor.append(input,controls);
+  cell.replaceChildren(editor);
+  activeEditor=close;
+  input.focus();
+  if (input.type==='text') input.select();
+}
+const monthKey = record => record.dateReview ? 'Date review'
+  : /^\d{4}-\d{2}-\d{2}$/.test(record.date) ? record.date.slice(0,7) : 'Undated';
+const monthLabel = key => key.replace(/^(\d{4})-(\d{2})$/, '$2-$1');
+function fitTransactionRows() {
+  const viewport=get('transactionScroll');
+  const rows=get('transactions').rows;
+  viewport.style.maxHeight=rows.length>20
+    ? 'min(55vh, '+(rows[19].getBoundingClientRect().bottom-viewport.getBoundingClientRect().top+viewport.scrollTop)+'px)'
+    : '';
+}
+new ResizeObserver(fitTransactionRows).observe(get('transactions').closest('table'));
+function transactionRows() {
+  const rows=filtered();
+  const month=String(selectedMonth).padStart(2,'0');
+  if (selectedMonth==='review') return rows.filter(record=>monthKey(record)==='Date review');
+  if (selectedMonth===0) return rows.filter(record=>monthKey(record)==='Undated');
+  if (selectedYear==='all' && selectedMonth==='all') return rows;
+  return rows.filter(record=>{
+    const key=monthKey(record);
+    return /^\d{4}-\d{2}$/.test(key) &&
+      (selectedYear==='all' || key.startsWith(selectedYear+'-')) &&
+      (selectedMonth==='all' || key.endsWith('-'+month));
+  });
+}
+function render() {
+  const table=get('transactions');
+  table.replaceChildren();
+  activeEditor=null;
+  const searching=searchActive();
+  get('closeSearch').hidden=!searching;
+  get('balanceHeading').hidden=searching;
+  get('balanceColumn').hidden=searching;
+  const visibleRows=transactionRows();
+  renderMonthNavigation();
+  for (const record of visibleRows) {
+    const row=table.insertRow();
+    paintHighlight(row,record.highlightColor);
+    editCell(row,displayDate(record.date),record,'date','date');
+    editCell(row,record.description,record,'description','description');
+    editCell(row,record.income===null?'':money.format(record.income),record,'income','income',true);
+    editCell(row,record.expense===null?'':money.format(record.expense),record,'expense','expense',true);
+    if (!searching) tableCell(row,record.balance===null?'':money.format(record.balance),true);
+    editCell(row,record.remarks,record,'remarks','remarks');
+  }
+  get('transactionScroll').scrollTop=0;
+  fitTransactionRows();
+  renderExpenseReport();
+  const latest=workbook.records.findLast(record=>record.balance!==null);
+  get('balance').textContent=latest?money.format(latest.balance):'—';
+  renderPeriodTotals();
+  const yearLabel=selectedYear==='all'?'All years':selectedYear;
+  const label=selectedMonth==='review'?'Date review':selectedMonth===0?'Undated'
+    : (selectedMonth==='all'?'All months':monthNames[selectedMonth-1])+' · '+yearLabel;
+  get('count').textContent=visibleRows.length+' matching '+(visibleRows.length===1?'row':'rows')+' · '+label;
+  get('csv').disabled=get('exportExcel').disabled=visibleRows.length===0;
+}
+function renderExpenseReport() {
+  const picker=get('reportYear');
+  const current=currentPeriod().year;
+  const selection=picker.value || String(current);
+  const years=[...new Set([current,...datedYears()])].sort((a,b)=>b-a);
+  picker.replaceChildren(new Option('All years','all'),...years.map(year=>new Option(year,year)));
+  picker.value=selection==='all'||years.includes(Number(selection))?selection:String(current);
+  const allYears=picker.value==='all';
+  const reportYears=allYears?years:[Number(picker.value)];
+  const selected=get('reportMonth').value;
+  const reportMonths=selected==='all'?monthNames.map((_,index)=>index+1):[Number(selected)];
+  const totals=new Map();
+  for (const record of workbook.records) {
+    const key=monthKey(record);
+    if (!record.deleted && /^\d{4}-\d{2}$/.test(key)) {
+      totals.set(key,(totals.get(key)??0)+pennies(record.expense));
+    }
+  }
+  const report=get('report');
+  report.replaceChildren();
+  for (const year of reportYears) {
+    for (const month of reportMonths) {
+      const row=report.insertRow();
+      const key=year+'-'+String(month).padStart(2,'0');
+      tableCell(row,monthNames[month-1]+(allYears?' '+year:''));
+      tableCell(row,money.format((totals.get(key)??0)/100),true);
+    }
+  }
+}
+function renderPeriodTotals() {
+  const {year,month}=currentPeriod();
+  const yearPrefix=year+'-';
+  const monthPrefix=yearPrefix+String(month).padStart(2,'0');
+  for (const [field,select,element] of [['income','incomePeriod','income'],['expense','expensePeriod','expense']]) {
+    const prefix=get(select).value==='year'?yearPrefix:monthPrefix;
+    const total=workbook.records.reduce((sum,record)=>monthKey(record).startsWith(prefix)
+      ? sum+pennies(record[field]) : sum,0);
+    get(element).textContent=money.format(total/100);
+  }
+}
+function datedYears() {
+  const years=new Set();
+  for (const record of workbook.records) {
+    const key=monthKey(record);
+    if (!record.deleted && /^\d{4}-\d{2}$/.test(key)) years.add(Number(key.slice(0,4)));
+  }
+  return [...years].sort((a,b)=>b-a);
+}
+function renderMonthNavigation() {
+  const current=currentPeriod();
+  const tabs=get('monthTabs');
+  const focused=document.activeElement?.dataset.month;
+  tabs.replaceChildren();
+  const addTab=(label,month)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=label;
+    button.dataset.month=month;
+    button.setAttribute('aria-pressed',String(month===selectedMonth));
+    button.onclick=()=>{selectedMonth=month;render();};
+    tabs.append(button);
+    if (focused===String(month)) button.focus();
+  };
+  addTab('All','all');
+  monthNames.forEach((name,index)=>addTab(name,index+1));
+  if (workbook.records.some(record=>!record.deleted && monthKey(record)==='Undated')) addTab('Undated',0);
+  if (workbook.records.some(record=>!record.deleted && record.dateReview)) addTab('Date review','review');
+  const yearTabs=get('yearTabs');
+  const focusedYear=document.activeElement?.dataset.year;
+  yearTabs.replaceChildren();
+  for (const year of ['all',...datedYears()]) {
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=year==='all'?'All':year;
+    button.dataset.year=year;
+    button.setAttribute('aria-pressed',String(year===selectedYear));
+    button.onclick=()=>{
+      if (year!==selectedYear) {
+        selectedYear=year;
+        if (year!=='all') {
+          if (selectedMonth!=='all') selectedMonth=year===current.year?current.month:1;
+        }
+        render();
+      }
+    };
+    yearTabs.append(button);
+    if (focusedYear===String(year)) button.focus();
+  }
+}
+function resetEntryForm() {
+  get('entry').reset();
+  get('descriptionSuggestions').replaceChildren();
+  const today=new Date();
+  get('date').value=new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function suggestDescriptions() {
+  const query=get('description').value.trim().toLowerCase();
+  const suggestions=get('descriptionSuggestions');
+  suggestions.replaceChildren();
+  if (!query || !workbook) return;
+  const matches=new Map();
+  for (const record of workbook.records) {
+    if (record.deleted) continue;
+    const description=record.description.trim();
+    const key=description.toLowerCase();
+    if (key.includes(query) && !matches.has(key)) matches.set(key,description);
+  }
+  const ordered=[...matches].sort(([a],[b])=>
+    Number(b.startsWith(query))-Number(a.startsWith(query)) || a.length-b.length || a.localeCompare(b));
+  suggestions.replaceChildren(...ordered.slice(0,15).map(([,value])=>new Option(value,value)));
+}
+get('description').oninput=suggestDescriptions;
+function download(blob,name) {
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);
+  link.download=name;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+function createSearchWorkbook(records,includeBalance) {
+  const packageNS='http://schemas.openxmlformats.org/package/2006';
+  const media='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const escape=value=>String(value).replace(/_x[0-9a-f]{4}_/gi,match=>'_x005F_'+match.slice(1))
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const text=(address,value)=>'<c r="'+address+'" t="inlineStr"><is><t xml:space="preserve">'+escape(value)+'</t></is></c>';
+  const numeric=(address,value,style)=>'<c r="'+address+'" s="'+style+'"><v>'+value+'</v></c>';
+  const labels=includeBalance?columns:columns.filter(label=>label!=='Balance');
+  const lastColumn=includeBalance?'F':'E';
+  const header='<row r="1">'+labels.map((label,index)=>text('ABCDEF'[index]+'1',label)).join('')+'</row>';
+  const rows=records.map((record,index)=>{
+    const line=index+2;
+    const iso=record.date;
+    const date=/^\d{4}-\d{2}-\d{2}$/.test(iso)?Date.parse(iso):NaN;
+    const epoch=Date.UTC(1899,11,iso<'1900-03-01'?31:30);
+    const dateCell=Number.isFinite(date) && iso>='1900-01-01' ? numeric('A'+line,(date-epoch)/86400000,1) : text('A'+line,iso);
+    const values=includeBalance?[record.income,record.expense,record.balance]:[record.income,record.expense];
+    const amounts=values.map((value,index)=>
+      value===null?'':numeric('CDE'[index]+line,value,2)).join('');
+    return '<row r="'+line+'">'+dateCell+text('B'+line,record.description)+amounts+text(lastColumn+line,record.remarks)+'</row>';
+  }).join('');
+  const data={
+    '[Content_Types].xml':'<Types xmlns="'+packageNS+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="'+media+'sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+media+'worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="'+media+'styles+xml"/></Types>',
+    '_rels/.rels':'<Relationships xmlns="'+packageNS+'/relationships"><Relationship Id="rId1" Type="'+relationNS+'/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml':'<workbook xmlns="'+mainNS+'" xmlns:r="'+relationNS+'"><bookViews><workbookView/></bookViews><sheets><sheet name="Search results" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels':'<Relationships xmlns="'+packageNS+'/relationships"><Relationship Id="rId1" Type="'+relationNS+'/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="'+relationNS+'/styles" Target="styles.xml"/></Relationships>',
+    'xl/styles.xml':'<styleSheet xmlns="'+mainNS+'"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd-mm-yyyy"/></numFmts><fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+    'xl/worksheets/sheet1.xml':'<worksheet xmlns="'+mainNS+'"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="15" customWidth="1"/><col min="2" max="2" width="42" customWidth="1"/><col min="3" max="'+(labels.length-1)+'" width="18" customWidth="1"/><col min="'+labels.length+'" max="'+labels.length+'" width="42" customWidth="1"/></cols><sheetData>'+header+rows+'</sheetData><autoFilter ref="A1:'+lastColumn+(records.length+1)+'"/></worksheet>'
+  };
+  return zip(new Map(Object.entries(data).map(([path,part])=>[path,storedPart(utf8.encode(part))])));
+}
+function showWorkbook(opened) {
+  workbook=opened;goToCurrentMonth();
+  get('reportYear').value='';
+  get('reportMonth').value='all';
+  showSyncState();
+  for (const id of ['search','from','to']) get(id).value='';
+  showSearchFilters(false);
+  get('workspace').hidden=false;
+  get('viewToggle').disabled=false;
+  showReports(false);
+  resetEntryForm();render();
+}
+function showReports(visible) {
+  const toggle=get('viewToggle');
+  get('ledgerView').hidden=visible;
+  get('reportsView').hidden=!visible;
+  get('status').hidden=visible;
+  toggle.textContent=visible?'Back to ledger':'Reports';
+}
+get('viewToggle').onclick=()=>showReports(get('reportsView').hidden);
+function applyAdd(entry) {
+  if (insertBackdatedEntry(entry)) return true;
+  const record={...entry,row:workbook.lastUsed+1,fresh:true};
+  workbook.records.push(record);
+  workbook.lastUsed=record.row;
+  writeRecord(record);
+  calculateNewBalances();
+  return false;
+}
+get('entry').onsubmit=event=>{
+  event.preventDefault();
+  const description=get('description').value.trim();
+  const income=asNumber(get('inAmount').value);
+  const expense=asNumber(get('outAmount').value);
+  if (!description) {status('Enter a description.');return;}
+  if (!((income>0)!==(expense>0))) {
+    status('Enter a positive amount in either Income or Expense.');return;
+  }
+  const date=get('date').value;
+  const entry={date,description,income,expense,remarks:get('remarks').value.trim()};
+  const change=userChange({type:'add',entry});
+  if (!change) return;
+  if (change.result) {
+    selectedYear=Number(date.slice(0,4));
+    selectedMonth=Number(date.slice(5,7));
+  }
+  resetEntryForm();render();
+};
+function removeLedgerRow(position) {
+  const original=workbook;
+  const sheet=original.sheet.cloneNode(true);
+  const data=all(sheet,'sheetData')[0];
+  const rows=new Map(Array.from(data.children,row=>[Number(row.getAttribute('r')),row]));
+  const records=original.records.map(record=>({...record}));
+  const record=records.find(record=>record.row===position);
+  const row=rows.get(position);
+  const prior=records.findLast(item=>item.row<position && item.balance!==null);
+  const ref=/(?<![A-Z0-9_.])([$]?[A-Z]{1,3})([$]?)(\d+)(?![A-Z0-9_.(])/g;
+  try {
+    if (all(sheet,'tablePart').length || all(sheet,'mergeCell').length) {
+      unsupported('This workbook has Excel structures that require deleting the row in Excel.');
+    }
+    workbook={...original,sheet,data,rows,records,rowStructureChanged:true};
+    const deltas=record.fresh?new Map():planBalanceChanges(record,null,null,true);
+    record.income=null;record.expense=null;
+    applyBalanceChanges(deltas);
+    calculateNewBalances();
+    const anchors=new Map();
+    const shiftedRows=new Map();
+    for (const [oldNumber,node] of rows) {
+      const number=oldNumber>position?oldNumber-1:oldNumber;
+      for (const cell of node.children) {
+        const column=cell.getAttribute('r').replace(/\d+$/,'');
+        const formula=local(cell,'f');
+        if (formula) {
+          let expression=formula.textContent;
+          const type=formula.getAttribute('t');
+          if (type==='shared') {
+            const id=formula.getAttribute('si');
+            if (expression) anchors.set(id,{row:oldNumber,column,expression});
+            else {
+              const anchor=anchors.get(id);
+              if (!anchor || anchor.column!==column) unsupported('This shared formula requires deleting the row in Excel.');
+              expression=anchor.expression.replace(ref,(_,letters,fixed,line)=>
+                letters+fixed+(Number(line)+(fixed?0:oldNumber-anchor.row)));
+            }
+            for (const attribute of ['t','si','ref']) formula.removeAttribute(attribute);
+          } else if (type) unsupported('This formula requires deleting the row in Excel.');
+          if (oldNumber!==position) {
+            if (/[!\[\]"]/.test(expression.replaceAll('""',''))) unsupported('This formula requires deleting the row in Excel.');
+            formula.textContent=expression.replace(ref,(match,letters,fixed,line,offset)=>{
+              const target=Number(line);
+              if (target!==position) return letters+fixed+(target>position?target-1:target);
+              const name=letters.replace('$','');
+              if (name!=='E') return '0';
+              if (pennies(record.balance)!==pennies(prior?.balance)) {
+                unsupported('This row carries a separate balance adjustment. Delete it in Excel to review that adjustment.');
+              }
+              const rangeEndpoint=expression[offset-1]===':' || expression[offset+match.length]===':';
+              if (!prior && !rangeEndpoint && !expression.startsWith('IF(COUNT(')) return '0';
+              return letters+fixed+(prior?.row??1);
+            });
+          }
+        }
+        cell.setAttribute('r',column+number);
+      }
+      if (node!==row) {
+        node.setAttribute('r',number);
+        shiftedRows.set(number,node);
+      }
+    }
+    row.remove();
+    workbook.rows=shiftedRows;
+    workbook.records=records.filter(item=>item!==record);
+    for (const item of workbook.records) if (item.row>position) item.row--;
+    workbook.lastUsed--;
+    applyBalanceChanges(new Map());
+  } catch(error) {
+    workbook=original;
+    throw error;
+  }
+}
+function deleteTransaction(record) {
+  if (!confirm('Delete “'+(record.description||'this transaction')+'” from '+workbook.name+'?')) return;
+  if (!userChange({type:'delete',target:targetOf(record)})) return;
+  const viewport=get('transactionScroll');
+  const scrollTop=viewport.scrollTop;
+  render();
+  viewport.scrollTop=scrollTop;
+}
+for (const id of ['search','from','to']) get(id).oninput=render;
+function showSearchFilters(visible) {
+  const button=get('toggleSearch');
+  get('searchFilters').hidden=!visible;
+  button.setAttribute('aria-expanded',String(visible));
+  button.textContent=visible?'Hide search':'Search';
+}
+function closeSearchFilters() {
+  const hadFilters=searchActive();
+  for (const id of ['search','from','to']) get(id).value='';
+  showSearchFilters(false);
+  if (hadFilters) {
+    goToCurrentMonth();
+    render();
+  }
+  get('toggleSearch').focus();
+}
+get('closeSearch').onclick=closeSearchFilters;
+get('toggleSearch').onclick=()=>{
+  if (!get('searchFilters').hidden) {closeSearchFilters();return;}
+  showSearchFilters(true);
+  get('search').focus();
+};
+for (const id of ['incomePeriod','expensePeriod']) get(id).onchange=renderPeriodTotals;
+monthNames.forEach((name,index)=>get('reportMonth').add(new Option(name,index+1)));
+for (const id of ['reportMonth','reportYear']) get(id).onchange=renderExpenseReport;
+async function writeExcelHighlights(parts,serialize) {
+  const sheet=workbook.sheet;
+  const marked=workbook.records.filter(record=>record.highlightColor && !record.deleted);
+  for (const {range,rule} of excelHighlights(sheet)) {
+    rule.remove();
+    if (!range.children.length) range.remove();
+  }
+  if (!marked.length) return;
+  const stylesPath='xl/styles.xml';
+  const styles=xml(await readPart(parts,stylesPath));
+  const root=styles.documentElement;
+  const element=(document,name,attrs={})=>{
+    const node=document.createElementNS(mainNS,name);
+    for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+    return node;
+  };
+  let dxfs=local(root,'dxfs');
+  if (!dxfs) {
+    dxfs=element(styles,'dxfs');
+    root.insertBefore(dxfs,Array.from(root.children).find(node=>['tableStyles','colors','extLst'].includes(node.localName))??null);
+  }
+  let priority=all(sheet,'cfRule').reduce((max,node)=>Math.max(max,Number(node.getAttribute('priority'))||0),0);
+  const boundary=Array.from(sheet.documentElement.children).find(node=>
+    ['dataValidations','hyperlinks','printOptions','pageMargins','pageSetup','headerFooter','rowBreaks','colBreaks',
+      'customProperties','cellWatches','ignoredErrors','smartTags','drawing','legacyDrawing','legacyDrawingHF',
+      'picture','oleObjects','controls','webPublishItems','tableParts','extLst'].includes(node.localName));
+  for (const [color,hex] of Object.entries(highlightColors)) {
+    const rows=marked.filter(record=>record.highlightColor===color).map(record=>record.row);
+    if (!rows.length) continue;
+    const rgb='FF'+hex.slice(1).toUpperCase();
+    let styleId=Array.from(dxfs.children).findIndex(node=>{
+      const fill=local(node,'fill');
+      const pattern=fill&&local(fill,'patternFill');
+      return node.children.length===1 && pattern?.getAttribute('patternType')==='solid' &&
+        local(pattern,'fgColor')?.getAttribute('rgb')===rgb && local(pattern,'bgColor')?.getAttribute('rgb')===rgb;
+    });
+    if (styleId<0) {
+      styleId=dxfs.children.length;
+      const dxf=element(styles,'dxf');
+      const fill=element(styles,'fill');
+      const pattern=element(styles,'patternFill',{patternType:'solid'});
+      pattern.append(element(styles,'fgColor',{rgb}),element(styles,'bgColor',{rgb}));
+      fill.append(pattern);dxf.append(fill);dxfs.append(dxf);
+    }
+    for (let start=0;start<rows.length;start+=100) {
+      const sqref=rows.slice(start,start+100).map(row=>'A'+row+':F'+row).join(' ');
+      const range=element(sheet,'conditionalFormatting',{sqref});
+      const rule=element(sheet,'cfRule',{type:'expression',dxfId:styleId,priority:++priority});
+      const formula=element(sheet,'formula');
+      formula.textContent=highlightFormula(color);
+      rule.append(formula);range.append(rule);
+      sheet.documentElement.insertBefore(range,boundary??null);
+    }
+  }
+  dxfs.setAttribute('count',dxfs.children.length);
+  parts.set(stylesPath,serialize(styles));
+}
+async function exportWorkbook() {
+  const parts=new Map(workbook.parts);
+  const serialize = document => storedPart(utf8.encode(new XMLSerializer().serializeToString(document)));
+  if (workbook.rowStructureChanged && parts.has('xl/calcChain.xml')) {
+    // Excel regenerates the calculation chain using the shifted cell addresses.
+    for (const [path,tag,attribute,suffix] of [
+      ['xl/_rels/workbook.xml.rels','Relationship','Type','/calcChain'],
+      ['[Content_Types].xml','Override','PartName','/xl/calcChain.xml']
+    ]) {
+      const part=xml(await readPart(parts,path));
+      for (const node of all(part,tag)) {
+        if (node.getAttribute(attribute)?.endsWith(suffix)) node.remove();
+      }
+      parts.set(path,serialize(part));
+    }
+    parts.delete('xl/calcChain.xml');
+  }
+  const filter=all(workbook.sheet,'autoFilter')[0];
+  if (filter) filter.setAttribute('ref','A1:F'+workbook.lastUsed);
+  const dimension=all(workbook.sheet,'dimension')[0];
+  if (dimension) {
+    const last=Math.max(workbook.lastUsed,...workbook.rows.keys());
+    dimension.setAttribute('ref','A1:F'+last);
+  }
+  await writeExcelHighlights(parts,serialize);
+  parts.set(workbook.sheetPath,serialize(workbook.sheet));
+  return zip(parts);
+}
+get('exportExcel').onclick=()=>{
+  const rows=transactionRows();
+  if (!rows.length) return;
+  download(createSearchWorkbook(rows,!searchActive()),'Hormony House - Search Results.xlsx');
+};
+get('csv').onclick=()=>{
+  const escape=value=>'"'+(typeof value==='number' ? String(value) :
+    String(value??'').replace(/^\s*[=+@-]/,text=>"'"+text)).replaceAll('"','""')+'"';
+  const allRows=[columns,...transactionRows().map(r=>[displayDate(r.date),r.description,r.income,r.expense,r.balance,r.remarks])];
+  const rows=searchActive()?allRows.map(row=>row.filter((_,index)=>index!==4)):allRows;
+  download(new Blob(['\uFEFF',rows.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Hormony House Report.csv');
+};
+// ---------------------------------------------------------------------------
+// Changes made on this device
+// Every add, edit, delete or highlight is recorded as a change. Changes are kept
+// on this device until OneDrive accepts the saved workbook, so nothing is lost
+// offline, and they can be applied again on top of a newer copy of the workbook
+// that another device saved in the meantime.
+// ---------------------------------------------------------------------------
+const CONFIG=window.CONFIG||{};
+let base=null;            // the workbook as last synced: {itemId,name,eTag,cTag,bytes,backupDay}
+let pending=[];           // changes not yet saved to OneDrive
+let busyRebuilding=false; // true while the workbook is rebuilt or exported
+const recordKey=record=>JSON.stringify([record.date,record.description,record.income,record.expense,record.remarks]);
+const targetOf=record=>({row:record.row,key:recordKey(record)});
+function findTarget(target) {
+  const matches=workbook.records.filter(record=>!record.deleted && recordKey(record)===target.key);
+  if (!matches.length) {
+    const error=new Error('The entry was changed or removed on another device.');
+    error.conflict=true;
+    throw error;
+  }
+  return matches.reduce((best,record)=>Math.abs(record.row-target.row)<Math.abs(best.row-target.row)?record:best);
+}
+function applyEdit(record,field,value) {
+  const column={date:'A',description:'B',income:'C',expense:'D',remarks:'F'}[field];
+  if (!column) unsupported('Unknown field.');
+  const amount=column==='C'||column==='D';
+  const deltas=amount && !record.fresh ? planBalanceChanges(record,field==='income'?value:record.income,
+    field==='expense'?value:record.expense) : new Map();
+  record[field]=value;
+  if (field==='date') record.dateReview=false;
+  setCell(workbook.rows.get(record.row),column,amount?'number':field==='date'?'date':'text',
+    value,field==='date'?workbook.dateStyle:undefined);
+  applyBalanceChanges(deltas);
+  calculateNewBalances();
+}
+function applyChange(change) {
+  if (change.type==='add') return applyAdd(change.entry);
+  const record=findTarget(change.target);
+  if (change.type==='edit') return applyEdit(record,change.field,change.value);
+  if (change.type==='delete') return removeLedgerRow(record.row);
+  if (change.type==='highlight') {record.highlightColor=change.color??undefined;return;}
+  unsupported('Unknown change.');
+}
+function describeChange(change) {
+  if (change.type==='add') return 'New entry “'+change.entry.description+'”';
+  const description=JSON.parse(change.target.key)[1]||'an entry';
+  return ({edit:'Edit of',delete:'Deleting',highlight:'Highlight on'}[change.type]??'Change to')+' “'+description+'”';
+}
+function userChange(change) {
+  if (busyRebuilding) {status('Syncing with OneDrive. Try again in a moment.');return false;}
+  let result;
+  try {result=applyChange(change);} catch(error) {status(error.message);return false;}
+  pending.push(change);
+  savePending();
+  showSyncState();
+  scheduleSync(1500);
+  return {result};
+}
+function store(mode,key,value) {
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('hormony-house-ledger-onedrive',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('state');
+    request.onerror=()=>reject(request.error);
+    request.onblocked=()=>reject(new Error('Storage on this device is busy.'));
+    request.onsuccess=()=>{
+      const database=request.result;
+      try {
+        const transaction=database.transaction('state',mode);
+        const objects=transaction.objectStore('state');
+        const result=mode==='readonly' ? objects.get(key) : value===undefined ? objects.delete(key) : objects.put(value,key);
+        transaction.oncomplete=()=>{database.close();resolve(result.result);};
+        transaction.onabort=()=>{database.close();reject(transaction.error);};
+      } catch(error) {database.close();reject(error);}
+    };
+  });
+}
+function savePending() {
+  return store('readwrite','pending',pending).catch(()=>{
+    status('Could not keep your changes on this device. Keep the app open until they reach OneDrive.');
+  });
+}
+async function rebuild(bytes,changes) {
+  const opened=await openFile(new File([bytes],base.name,{type:excelType}));
+  const first=!workbook;
+  workbook=opened;
+  const kept=[], skipped=[];
+  for (const change of changes) {
+    try {applyChange(change);kept.push(change);}
+    catch(error) {skipped.push(describeChange(change)+(error.conflict?'':' ('+error.message.replace(/\.$/,'')+')'));}
+  }
+  if (first) showWorkbook(workbook);
+  else {
+    const viewport=get('transactionScroll');
+    const scrollTop=viewport.scrollTop;
+    render();
+    viewport.scrollTop=scrollTop;
+  }
+  return {kept,skipped};
+}
+async function withRebuildLock(task) {
+  busyRebuilding=true;
+  try {return await task();} finally {busyRebuilding=false;}
+}
+
+// ---------------------------------------------------------------------------
+// Microsoft sign-in (authorization code flow with PKCE; no passwords or
+// secrets are kept in this app)
+// ---------------------------------------------------------------------------
+const AUTH_KEY='hh-ledger-auth', PKCE_KEY='hh-ledger-pkce';
+const SCOPES='Files.ReadWrite offline_access';
+class SignInNeeded extends Error {}
+class Offline extends Error {}
+const redirectUri=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const base64url=buffer=>btoa(String.fromCharCode(...new Uint8Array(buffer)))
+  .replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+const randomText=length=>base64url(crypto.getRandomValues(new Uint8Array(length)));
+async function net(url,options) {
+  try {return await fetch(url,options);}
+  catch {throw new Offline('No connection to OneDrive.');}
+}
+// Microsoft limits sign-ins for web apps to 24 hours. When the app opens after
+// that, it renews the sign-in without asking if the browser is still signed in
+// to Microsoft (prompt=none); otherwise it shows the Sign in button.
+const ACCOUNT_KEY='hh-ledger-account', SILENT_KEY='hh-ledger-silent-renewal';
+const SIGN_IN_LIFETIME=23*3600000;
+async function signIn(prompt) {
+  const verifier=randomText(48), state=randomText(16);
+  localStorage.setItem(PKCE_KEY,JSON.stringify({verifier,state,silent:prompt==='none'}));
+  const challenge=base64url(await crypto.subtle.digest('SHA-256',utf8.encode(verifier)));
+  const query=new URLSearchParams({client_id:CONFIG.CLIENT_ID,response_type:'code',redirect_uri:redirectUri(),
+    response_mode:'query',scope:SCOPES,state,code_challenge:challenge,code_challenge_method:'S256'});
+  if (prompt) query.set('prompt',prompt);
+  location.assign(CONFIG.AUTHORITY+'/authorize?'+query);
+}
+async function renewSignInSilently() {
+  // Returns true when the page is about to go to Microsoft and come back.
+  if (!localStorage.getItem(ACCOUNT_KEY) || !navigator.onLine) return false;
+  const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if (tokens && Date.now()-(tokens.signedInAt??0)<SIGN_IN_LIFETIME) return false;
+  if (Date.now()-Number(localStorage.getItem(SILENT_KEY)||0)<10*60000) return false;
+  try {
+    // Only leave the page if Microsoft can actually be reached.
+    await fetch(CONFIG.AUTHORITY+'/authorize',{mode:'no-cors',cache:'no-store',signal:AbortSignal.timeout(5000)});
+  } catch {return false;}
+  localStorage.setItem(SILENT_KEY,String(Date.now()));
+  await signIn('none');
+  return true;
+}
+async function finishSignIn() {
+  const query=new URLSearchParams(location.search);
+  if (!query.has('code') && !query.has('error')) return;
+  history.replaceState(null,'',redirectUri());
+  const saved=JSON.parse(localStorage.getItem(PKCE_KEY)||'null');
+  localStorage.removeItem(PKCE_KEY);
+  if (query.has('error') && saved?.silent) throw new Error('Sign in again to sync with OneDrive. Your changes are kept on this device.');
+  if (query.has('error')) throw new Error('Sign-in was not completed. '+(query.get('error_description')||query.get('error')));
+  if (!saved || saved.state!==query.get('state')) throw new Error('Sign-in could not be verified. Please sign in again.');
+  await tokenRequest({grant_type:'authorization_code',code:query.get('code'),
+    redirect_uri:redirectUri(),code_verifier:saved.verifier});
+}
+async function tokenRequest(fields) {
+  const response=await net(CONFIG.AUTHORITY+'/token',{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({client_id:CONFIG.CLIENT_ID,scope:SCOPES,...fields})});
+  const data=await response.json().catch(()=>({}));
+  if (!response.ok) {
+    const error=new Error(data.error_description||'Microsoft sign-in failed.');
+    error.code=data.error;
+    throw error;
+  }
+  const previous=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  const tokens={access:data.access_token,expires:Date.now()+(Number(data.expires_in)-120)*1000,
+    refresh:data.refresh_token??fields.refresh_token,
+    signedInAt:fields.grant_type==='authorization_code'?Date.now():previous?.signedInAt??0};
+  localStorage.setItem(AUTH_KEY,JSON.stringify(tokens));
+  localStorage.setItem(ACCOUNT_KEY,'1');
+  return tokens;
+}
+async function accessToken() {
+  const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+  if (!tokens) throw new SignInNeeded('Sign in to sync with OneDrive.');
+  if (tokens.access && tokens.expires>Date.now()) return tokens.access;
+  if (!tokens.refresh) throw new SignInNeeded('Sign in again to sync with OneDrive.');
+  try {
+    return (await tokenRequest({grant_type:'refresh_token',refresh_token:tokens.refresh})).access;
+  } catch(error) {
+    if (error instanceof Offline) throw error;
+    localStorage.removeItem(AUTH_KEY);
+    throw new SignInNeeded('Your Microsoft sign-in has expired. Sign in again to sync.');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// OneDrive (Microsoft Graph)
+// ---------------------------------------------------------------------------
+async function graph(path,options={},retry=true) {
+  const token=await accessToken();
+  const response=await net(CONFIG.GRAPH+path,{...options,headers:{...options.headers,Authorization:'Bearer '+token}});
+  if (response.status===401 && retry) {
+    const tokens=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+    if (tokens) localStorage.setItem(AUTH_KEY,JSON.stringify({...tokens,access:null}));
+    return graph(path,options,false);
+  }
+  return response;
+}
+async function graphError(response) {
+  const data=await response.json().catch(()=>({}));
+  const error=new Error(data.error?.message||'OneDrive answered with error '+response.status+'.');
+  error.status=response.status;
+  return error;
+}
+const filePath=()=>String(CONFIG.FILE_PATH||'').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+async function remoteItem() {
+  if (base?.itemId) {
+    const response=await graph('/me/drive/items/'+encodeURIComponent(base.itemId));
+    if (response.ok) return response.json();
+    if (response.status!==404) throw await graphError(response);
+  }
+  const response=await graph('/me/drive/root:/'+filePath());
+  if (response.status===404) unsupported('Could not find “'+CONFIG.FILE_PATH+'” in your OneDrive. Check FILE_PATH in config.js.');
+  if (!response.ok) throw await graphError(response);
+  return response.json();
+}
+async function download(item) {
+  const url=item['@microsoft.graph.downloadUrl'];
+  const response=url ? await net(url) : await graph('/me/drive/items/'+encodeURIComponent(item.id)+'/content');
+  if (!response.ok) throw await graphError(response);
+  return response.arrayBuffer();
+}
+const localDay=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+let backupWarning='';
+async function dailyBackup(item) {
+  // Before the first save of each day, keep a copy of the workbook as it was.
+  const day=localDay();
+  const folder=item.parentReference?.id;
+  if (base.backupDay===day || !folder || !CONFIG.BACKUP_FOLDER) return;
+  try {
+    const created=await graph('/me/drive/items/'+encodeURIComponent(folder)+'/children',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:CONFIG.BACKUP_FOLDER,folder:{},'@microsoft.graph.conflictBehavior':'fail'})});
+    if (!created.ok && created.status!==409) throw await graphError(created);
+    const name=base.name.replace(/\.xlsx$/i,'')+' - Backup '+day+'.xlsx';
+    const saved=await graph('/me/drive/items/'+encodeURIComponent(folder)+':/'+encodeURIComponent(CONFIG.BACKUP_FOLDER)+'/'+
+      encodeURIComponent(name)+':/content?@microsoft.graph.conflictBehavior=fail',
+      {method:'PUT',headers:{'Content-Type':excelType},body:base.bytes});
+    if (!saved.ok && saved.status!==409) throw await graphError(saved);
+    base.backupDay=day;
+    backupWarning='';
+  } catch(error) {
+    if (error instanceof Offline || error instanceof SignInNeeded) throw error;
+    backupWarning=' Today’s backup copy could not be made: '+error.message;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sync: get the latest copy, apply this device's changes, save with a check
+// that nobody else saved in between (If-Match), and repeat if they did.
+// ---------------------------------------------------------------------------
+let syncing=false, syncAgain=false, syncTimer=0, lastSync=0;
+let needsSignIn=true, offline=false, syncProblem='';
+function scheduleSync(delay=0) {
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(sync,delay);
+}
+async function sync() {
+  if (!CONFIG.CLIENT_ID || needsSignIn) {showSyncState();return;}
+  if (syncing) {syncAgain=true;return;}
+  syncing=true;syncAgain=false;
+  showSyncState();
+  const skipped=[];
+  let saved=false, refreshed=false, opened=false;
+  try {
+    for (let attempt=0;;attempt++) {
+      const item=await remoteItem();
+      offline=false;
+      if (!base || item.id!==base.itemId || item.cTag!==base.cTag) {
+        if (!base) status('Opening '+item.name+' from OneDrive…');
+        const bytes=await download(item);
+        await withRebuildLock(async()=>{
+          const previous=base;
+          opened=!previous;refreshed=Boolean(previous);
+          base={itemId:item.id,name:item.name,eTag:item.eTag,cTag:item.cTag,bytes,backupDay:previous?.backupDay};
+          try {
+            const result=await rebuild(bytes,pending);
+            pending=result.kept;
+            skipped.push(...result.skipped);
+          } catch(error) {
+            base=previous;
+            throw error;
+          }
+          await store('readwrite','base',base);
+          await savePending();
+        });
+      } else if (item.eTag!==base.eTag) {
+        base.eTag=item.eTag;
+        await store('readwrite','base',base);
+      }
+      if (!pending.length) break;
+      status('Saving to OneDrive…');
+      let bytes, count;
+      await withRebuildLock(async()=>{
+        bytes=new Uint8Array(await (await exportWorkbook()).arrayBuffer());
+        count=pending.length;
+      });
+      await dailyBackup(item);
+      const response=await graph('/me/drive/items/'+encodeURIComponent(base.itemId)+'/content',
+        {method:'PUT',headers:{'If-Match':base.eTag,'Content-Type':excelType},body:bytes});
+      // 412: another device saved first. Get its copy, apply these changes again, retry.
+      if (response.status===412 && attempt<4) continue;
+      if (!response.ok) throw await graphError(response);
+      const result=await response.json();
+      base={...base,eTag:result.eTag,cTag:result.cTag,bytes:bytes.buffer};
+      pending=pending.slice(count);
+      saved=true;
+      await store('readwrite','base',base);
+      await savePending();
+      if (!pending.length) break;
+    }
+    syncProblem='';
+    const time=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    if (skipped.length) {
+      status('Synced. Not applied, because the entry was changed or removed on another device: '+
+        skipped.join('; ')+'.');
+    } else if (opened) status('Opened '+base.name+' from OneDrive.'+backupWarning);
+    else if (saved) status('Saved to OneDrive at '+time+'.'+backupWarning);
+    else if (refreshed) status('Updated with changes from another device at '+time+'.');
+  } catch(error) {
+    if (error instanceof SignInNeeded) {
+      needsSignIn=true;
+      status(error.message+(pending.length?' Your changes are kept on this device.':''));
+    } else if (error instanceof Offline) {
+      offline=true;
+      status(pending.length ? 'Offline. Your changes are kept on this device and will be saved to OneDrive when you are back online.'
+        : base ? 'Offline. Showing the copy kept on this device.' : 'Offline. Connect to the internet to open the ledger the first time.');
+    } else if (error.status===423) {
+      syncProblem='locked';
+      status('OneDrive says the Excel file is locked, probably because it is open in Excel. Close it there; the app will try again.');
+    } else {
+      syncProblem=error.message;
+      status('Could not sync with OneDrive. '+error.message+(pending.length?' Your changes are kept on this device.':''));
+    }
+  } finally {
+    syncing=false;
+    lastSync=Date.now();
+    showSyncState();
+    if (syncAgain) scheduleSync(500);
+  }
+}
+function showSyncState() {
+  const badge=get('fileState');
+  const count=pending.length;
+  const waiting=count+' change'+(count===1?'':'s');
+  let state='', text='';
+  if (!CONFIG.CLIENT_ID) [state,text]=['error','Setup needed'];
+  else if (syncing) [state,text]=['saving','Syncing…'];
+  else if (needsSignIn) [state,text]=['signin',count?waiting+' not synced':'Not signed in'];
+  else if (offline) [state,text]=['offline','Offline'+(count?' · '+waiting+' waiting':'')];
+  else if (syncProblem) [state,text]=['error',count?waiting+' not synced':'Sync problem'];
+  else if (count) [state,text]=['pending',waiting+' not synced'];
+  else if (base) [state,text]=['updated','Saved to OneDrive'];
+  badge.dataset.state=state;
+  badge.hidden=!state;
+  badge.textContent=text;
+  badge.title=base?.name??'';
+  get('syncNow').hidden=syncing || needsSignIn || !CONFIG.CLIENT_ID || !(count || offline || syncProblem);
+  get('signIn').hidden=!needsSignIn || !CONFIG.CLIENT_ID;
+  get('signOut').hidden=needsSignIn || !CONFIG.CLIENT_ID;
+}
+get('syncNow').onclick=()=>sync();
+get('signIn').onclick=()=>signIn('select_account').catch(error=>status('Could not start sign-in. '+error.message));
+get('signOut').onclick=async ()=>{
+  const count=pending.length;
+  if (count && !confirm(count+' change'+(count===1?' has':'s have')+' not reached OneDrive yet. '+
+    'They stay on this device and are saved after you sign in again. Sign out?')) return;
+  localStorage.removeItem(AUTH_KEY);
+  localStorage.removeItem(ACCOUNT_KEY);
+  needsSignIn=true;
+  if (!count) {
+    // Nothing is waiting, so remove the ledger copy from this device too.
+    await store('readwrite','base',undefined).catch(()=>{});
+    base=null;workbook=null;
+    get('workspace').hidden=true;
+    get('viewToggle').disabled=true;
+    showReports(false);
+  }
+  showSyncState();
+  status(count?'Signed out. Your unsynced changes are kept on this device.':'Signed out. The ledger copy was removed from this device.');
+};
+addEventListener('online',()=>{offline=false;scheduleSync(0);});
+addEventListener('offline',()=>{offline=true;showSyncState();});
+document.addEventListener('visibilitychange',()=>{
+  if (document.visibilityState==='visible' && Date.now()-lastSync>30000) scheduleSync(0);
+});
+setInterval(()=>{
+  if (document.visibilityState!=='visible' || syncing || needsSignIn) return;
+  if (pending.length || Date.now()-lastSync>5*60000) sync();
+},30000);
+async function start() {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+  if (!CONFIG.CLIENT_ID) {
+    showSyncState();
+    status('This app is not connected to Microsoft yet. Add the Application (client) ID to config.js; see SETUP.md.');
+    return;
+  }
+  let signInMessage='';
+  try {await finishSignIn();}
+  catch(error) {signInMessage=error.message;}
+  if (!signInMessage && await renewSignInSilently()) {status('Renewing your Microsoft sign-in…');return;}
+  needsSignIn=!localStorage.getItem(AUTH_KEY);
+  try {
+    base=await store('readonly','base')??null;
+    pending=await store('readonly','pending')??[];
+  } catch {}
+  if (base) {
+    try {
+      const result=await withRebuildLock(()=>rebuild(base.bytes,pending));
+      pending=result.kept;
+      status(result.skipped.length ? 'Some changes kept on this device could not be applied: '+result.skipped.join('; ')+'.'
+        : 'Opened the copy kept on this device'+(pending.length?' with '+pending.length+' unsynced change'+(pending.length===1?'':'s'):'')+'.');
+    } catch(error) {
+      base=null;
+      status('The copy kept on this device could not be opened. '+error.message);
+    }
+  } else status(needsSignIn ? 'Sign in with the Microsoft account that has the ledger in its OneDrive.' : 'Connecting to OneDrive…');
+  if (signInMessage) status(signInMessage);
+  showSyncState();
+  if (!needsSignIn) sync();
+}
+start();
+</script>
+</html>

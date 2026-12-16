@@ -1035,8 +1035,9 @@ get('entry').onsubmit=event=>{
   const income=asNumber(get('inAmount').value);
   const expense=asNumber(get('outAmount').value);
   if (!description) {status('Enter a description.');return;}
-  if (!((income>0)!==(expense>0))) {
-    status('Enter a positive amount in either Income or Expense.');return;
+  // One entry may have Income, Expense, or both (for example money received and handed back).
+  if (income<0 || expense<0 || !(income>0 || expense>0)) {
+    status('Enter a positive amount in Income, Expense, or both.');return;
   }
   const date=get('date').value;
   const entry={date,description,income,expense,remarks:get('remarks').value.trim()};

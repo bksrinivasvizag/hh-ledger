@@ -12,145 +12,184 @@
 <title>Hormony House Ledger</title>
 <script src="config.js"></script>
 <style>
-:root{font:16px/1.5 system-ui,sans-serif;color:#152e2a;background:#edf4f1}
-*{box-sizing:border-box}body{margin:0}main{max-width:1200px;margin:auto;padding:12px clamp(12px,3vw,32px)}
-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;background:#123d35;color:white;padding:8px 12px;border-radius:12px}
-h1,h2,p{margin:0}h1{font-size:19px;letter-spacing:-.02em}h2{font-size:21px;margin-bottom:12px}
-.toolbar,.filters,.fields,.cards{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
-header .toolbar{gap:8px}header .toolbar>*{font-size:14px;padding:6px 9px}
-.brand{display:flex;align-items:center;gap:8px}
-.view-toggle{min-height:28px;padding:4px 8px;background:#d4f0e3;color:#123d35;border-color:transparent;border-radius:6px;font-size:14px;line-height:1.2}
-.file-state{display:inline-flex;align-items:center;min-height:35px;border-radius:9px;background:#d4f0e3;color:#123d35;font-weight:650}
-.file-state[data-state="pending"],.file-state[data-state="offline"],.file-state[data-state="signin"]{background:#fff1ca;color:#5c4210}
-.file-state[data-state="error"]{background:#fbe1e1;color:#7a1f1f}
-.file-state{padding:0 10px}
-header .account{background:transparent;color:#d4f0e3;border-color:#4f7d72}
-button,input,select{font:inherit;color:#15332d;background:white;border:1px solid #a6bfb6;border-radius:9px;padding:8px 10px;min-width:0;max-width:100%}
-button,label.file{cursor:pointer;font-weight:650}.file,.primary{background:#17634f;color:white;border:1px solid #17634f;border-radius:9px;padding:8px 12px}
-header .file{background:#d4f0e3;color:#123d35}.file:focus-within{outline:3px solid #fff;outline-offset:3px}
-.status{padding:6px 4px}.status:empty{padding:0}
-section,.card{background:white;border:1px solid #d3e4de;border-radius:16px;padding:14px}.cards{align-items:stretch;gap:8px;margin-bottom:8px}
-.card{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;flex:1 1 260px;padding:6px 10px;font-size:14px}
-.card strong{font-size:20px;line-height:1.25;white-space:nowrap}
-.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.card-heading{display:contents}
-.card-heading select{order:1;margin-left:auto;font-size:14px;padding:3px 6px}
-.reports{width:min(100%,360px);margin:12px auto 0;padding:10px 12px}
-.reports h2{font-size:18px;margin-bottom:6px}
-.reports .filters{gap:8px}
-.reports .filters label{flex:1 1 100px;gap:2px}
-.reports select{width:100%;font-size:14px;padding:4px 7px}
-.reports .scroll{margin-top:5px}
-.reports th,.reports td{padding:4px 6px;font-size:14px}
-.reports th:last-child{text-align:right}
-.reports .money{font-variant-numeric:tabular-nums}
-.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}
-th,td{border-bottom:1px solid #e1ebe7;padding:8px;vertical-align:top}th{white-space:nowrap}.money{white-space:nowrap;text-align:right}
-.ledger :is(th,td)+:is(th,td){border-left:1px solid #dce9e3;padding-left:12px}
-.cell-edit{flex:none;padding:2px 5px;font-size:13px;line-height:1.25}
-.transaction-scroll{overflow-x:auto;overflow-y:scroll;scrollbar-gutter:stable;max-height:55vh}
-.transaction-scroll table{table-layout:fixed;min-width:1080px}
-.transaction-scroll .date-col{width:178px}
-.transaction-scroll .description-col{width:27%}
-.transaction-scroll .amount-col{width:143px}
-.transaction-scroll .balance-col{width:133px}
-.transaction-scroll td:last-child{overflow-wrap:anywhere;white-space:pre-wrap}
-.editable-value{display:flex;align-items:flex-start;gap:5px;white-space:nowrap}
-.editable-value span{min-width:0}
-.editable-value.description span{white-space:pre-wrap;overflow-wrap:anywhere}
-.money .editable-value{justify-content:flex-end}
-.inline-editor{display:grid;gap:4px}
-.inline-editor input{width:100%;font-size:14px;padding:4px 6px}
-.inline-controls{display:flex;justify-content:flex-end;gap:4px}
-.delete-entry{color:#9c2929;border-color:#d7a5a5}
-.row-tools{display:flex;gap:3px;flex:none}
-.row-tools>button{width:19px;height:20px;padding:0;font-size:13px;line-height:1}
-.row-tools .highlight-entry{background:var(--swatch,#fff);border-radius:4px}
-.highlight-palette{position:fixed;inset:auto;margin:0;padding:6px;border:1px solid #a6bfb6;border-radius:8px;background:#fff;box-shadow:0 4px 14px #152e2a26}
-.highlight-palette:popover-open{display:flex;gap:4px}
-.highlight-palette button{width:24px;height:24px;padding:0;border-radius:4px;background:var(--swatch,#fff)}
-.highlight-palette button[aria-pressed="true"]{outline:2px solid #17634f;outline-offset:1px}
-.transaction-scroll tr.highlighted td{background:var(--row-highlight)}
-.transaction-scroll::-webkit-scrollbar{width:13px;height:13px}
-.transaction-scroll::-webkit-scrollbar-track,.transaction-scroll::-webkit-scrollbar-corner{background:#e4efeb}
-.transaction-scroll::-webkit-scrollbar-thumb{background:#589381;border:2px solid #e4efeb;border-radius:8px}
-.transaction-scroll::-webkit-scrollbar-thumb:hover{background:#17634f}
-.transaction-scroll th{position:sticky;top:0;background:#fff;z-index:1}
-label:not(.file){font-size:14px;font-weight:600;display:grid;gap:4px}.fields>*{flex:1 1 105px}.filters>*{flex:1 1 120px}
-.entry{padding:8px 10px}
-.entry form{display:flex;align-items:end;gap:6px 8px;flex-wrap:wrap}
-.entry .fields{flex:1 1 570px;gap:5px 8px;min-width:0}
-.entry .fields label{gap:2px;line-height:1.25}
-.entry .toolbar{gap:6px}
-.filters>.close-search{flex:0 0 auto;font-size:14px}
-.transactions-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
-.transactions-heading h2{margin:0}
-.transactions-heading button{font-size:14px;padding:4px 9px}
-.entry input,.entry button{font-size:14px;padding:5px 8px;min-height:34px}
-.period-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.period-tabs button{padding:5px 9px;font-size:14px}
-.period-tabs button[aria-pressed="true"]{background:#17634f;border-color:#17634f;color:white}
-[hidden]{display:none!important}button:disabled{opacity:.5;cursor:default}input:focus-visible,button:focus-visible{outline:3px solid #29927a;outline-offset:2px}
+:root{font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#152e2a;background:#edf4f1;
+  --green:#17634f;--dark:#123d35;--pale:#d4f0e3;--line:#d3e4de;--muted:#55706a;--in:#18723a;--out:#b42323}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+button,input,select{font:inherit;color:#15332d;background:#fff;border:1px solid #a6bfb6;border-radius:9px;padding:8px 10px;min-width:0;max-width:100%}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:is(button,input,select):focus-visible{outline:3px solid #29927a;outline-offset:2px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:var(--dark);color:#fff;
+  padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--pale);color:var(--dark);font-weight:700;display:grid;place-items:center;font-size:14px;flex:none}
+h1{font-size:18px;font-weight:650;letter-spacing:-.01em}
+h2{font-size:18px;font-weight:650}
+.tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+header button{background:var(--pale);border-color:transparent;color:var(--dark);padding:5px 10px;font-size:14px}
+header .ghost{background:transparent;color:var(--pale);border-color:#4f7d72}
+.badge{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--pale);color:var(--dark);font-weight:600}
+.badge[data-state=pending],.badge[data-state=offline],.badge[data-state=signin],.badge[data-state=saving]{background:#fff1ca;color:#5c4210}
+.badge[data-state=error]{background:#fbe1e1;color:#7a1f1f}
+#status{max-width:900px;margin:0 auto;padding:8px 14px 0;font-size:14px;color:var(--muted)}
+#status:empty{display:none}
+main{max-width:900px;margin:0 auto;padding:10px 12px calc(84px + env(safe-area-inset-bottom))}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.filters{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.filters select{flex:1;font-size:15px;padding:6px 8px}
+.month{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 10px;padding:7px 14px;background:#eef5f2;border-top:1px solid var(--line)}
+.month:first-child{border-top:0}
+.month-name{font-weight:650;font-size:15px}
+.sums{display:flex;align-items:flex-start;gap:4px;margin-left:auto}
+.fig{display:flex;flex-direction:column;align-items:center}
+.pill{border-radius:6px;padding:1px 7px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.in{background:#dcf3da;color:#1d5a26}.pill.out{background:#fbe1e1;color:#7a1f1f}.pill.bal{background:#fac775;color:#5c3a06}
+.lbl{font-size:11px;color:var(--muted);line-height:1.3}
+.op{font-size:13px;color:var(--muted);padding-top:1px}
+.entry{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:none;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;
+  background:var(--row,transparent);padding:9px 14px;font-weight:400}
+.entry:hover{box-shadow:inset 0 0 0 100vmax #17634f0f}
+.entry .date{flex:0 0 92px;padding-right:10px;border-right:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums;color:#3b5550;white-space:nowrap}
+.entry .main{flex:1;min-width:0}
+.entry .desc{display:block;overflow-wrap:anywhere}
+.entry .note{display:block;font-size:13px;color:#2563a6;overflow-wrap:anywhere;white-space:pre-wrap}
+.entry .amt{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+.entry .amt span{display:block}
+.in{color:var(--in)}.out{color:var(--out)}
+@media (max-width:480px){.entry{gap:8px;padding:9px 12px}.entry .date{flex-basis:78px;padding-right:8px;font-size:13px}}
+.more{display:block;margin:10px auto 14px}
+.empty{padding:16px 14px;color:var(--muted)}
+.search-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:12px}
+.search-bar .wide{grid-column:1/-1}
+.search-bar label,dialog label,.report-filters label{display:grid;gap:3px;font-size:14px;font-weight:600}
+.search-bar input,dialog input,.report-filters select{width:100%;font-size:16px}
+.count{padding:0 14px 8px;font-size:14px;color:var(--muted)}
+.exports{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.exports button{font-size:14px;padding:6px 10px}
+.reports{max-width:420px;margin:0 auto;padding:12px 14px}
+.reports h2{margin-bottom:8px}
+.report-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid #e1ebe7;padding:5px 6px;font-size:14px}
+th:last-child,.money{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#workspace:not([data-view=ledger]) #ledgerView,#workspace:not([data-view=search]) #searchView,#workspace:not([data-view=reports]) #reportsView{display:none}
+nav.views{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.views button{flex:1;border:0;border-radius:0;background:none;padding:9px 0 10px;font-size:14px;font-weight:500;color:var(--muted)}
+nav.views button[aria-pressed=true]{color:var(--green);font-weight:650;box-shadow:inset 0 3px 0 var(--green)}
+.fab{position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:7;width:54px;height:54px;border-radius:50%;border:0;
+  background:var(--green);color:#fff;font-size:30px;font-weight:400;line-height:1;padding:0;box-shadow:0 3px 10px #123d3555}
+.desk-nav{display:none;padding:2px 12px 12px;border-top:1px solid var(--line)}
+.period-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.period-tabs button{padding:5px 9px;font-size:14px}
+.period-tabs button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+@media (min-width:900px){
+  /* PC: the month and year buttons and the export buttons stay under the list. */
+  .desk-nav{display:block}
+  #ledgerView .filters{display:none}
+  nav.views{position:static;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;padding:0}
+  main{padding-bottom:24px}
+  .fab{bottom:24px;right:24px}
+}
+dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw - 20px));max-height:calc(100dvh - 20px);color:inherit}
+dialog::backdrop{background:#0d2a2480}
+dialog form{padding:16px;display:grid;gap:10px}
+dialog h2:focus{outline:none}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.pair>*{min-width:0}
+@media (max-width:480px){.date-description label:last-child{grid-column:1/-1}}
+.swatches{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
+.swatches span{margin-right:4px}
+.swatches button{width:28px;height:28px;padding:0;border-radius:6px;background:var(--swatch)}
+.swatches button[aria-pressed=true]{outline:3px solid var(--green);outline-offset:1px}
+.error{color:var(--out);font-size:14px}
+.error:empty{display:none}
+.actions{display:flex;gap:8px;align-items:center}
+.actions .spacer{flex:1}
+.primary{background:var(--green);border-color:var(--green);color:#fff}
+.danger{color:var(--out);border-color:#e2a9a9}
 </style>
-<main>
 <header>
- <div class="brand"><h1>Hormony House Ledger</h1><button class="view-toggle" id="viewToggle" type="button" disabled>Reports</button></div>
- <div class="toolbar">
-  <span id="fileState" class="file-state" role="status" hidden></span>
+ <div class="logo" aria-hidden="true">HH</div>
+ <h1>Hormony House Ledger</h1>
+ <div class="tools">
+  <span id="fileState" class="badge" role="status" hidden></span>
   <button type="button" id="syncNow" hidden>Sync now</button>
-  <button class="file" id="signIn" type="button" hidden>Sign in with Microsoft</button>
-  <button class="account" id="signOut" type="button" hidden>Sign out</button>
+  <button type="button" id="signIn" hidden>Sign in with Microsoft</button>
+  <button type="button" id="signOut" class="ghost" hidden>Sign out</button>
  </div>
 </header>
-<p id="status" class="status" role="status">Loading…</p>
-<div id="workspace" hidden>
- <div id="ledgerView">
- <div class="cards">
-  <div class="card"><div class="card-heading"><span>Income</span><select id="incomePeriod" aria-label="Income period"><option value="month">This month</option><option value="year">This year</option></select></div><strong id="income"></strong></div>
-  <div class="card"><div class="card-heading"><span>Expenses</span><select id="expensePeriod" aria-label="Expenses period"><option value="month">This month</option><option value="year">This year</option></select></div><strong id="expense"></strong></div>
-  <div class="card">Current balance<strong id="balance"></strong></div>
- </div>
- <div class="layout">
-  <section class="entry">
-   <form id="entry" aria-label="Transaction entry">
-    <div class="fields">
-     <label>Date<input id="date" type="date" required></label>
-     <label>Description<input id="description" list="descriptionSuggestions" autocomplete="off" required maxlength="240"></label>
-     <datalist id="descriptionSuggestions"></datalist>
-     <label>Income (₹)<input id="inAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
-     <label>Expense (₹)<input id="outAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
-     <label>Remarks<input id="remarks" maxlength="500"></label>
-    </div>
-    <div class="toolbar"><button class="primary" id="submit">Add entry</button></div>
-   </form>
-  </section>
-  <section class="ledger">
-   <div class="transactions-heading"><h2>Transactions</h2><button type="button" id="toggleSearch" aria-controls="searchFilters" aria-expanded="false">Search</button></div>
-   <div class="filters" id="searchFilters" hidden>
-    <label>Search<input id="search" type="search" placeholder="Description or remarks"></label>
-    <label>From<input id="from" type="date"></label>
-    <label>To<input id="to" type="date"></label>
-    <button type="button" class="close-search" id="closeSearch" hidden>Close search results</button>
-   </div>
-   <p id="count" class="status"></p>
-   <div id="transactionScroll" class="scroll transaction-scroll" tabindex="0" role="region" aria-label="Scrollable transactions"><table><colgroup><col class="date-col"><col class="description-col"><col class="amount-col"><col class="amount-col"><col id="balanceColumn" class="balance-col"><col></colgroup><thead><tr><th>Date</th><th>Description</th><th>Income</th><th>Expense</th><th id="balanceHeading">Balance</th><th>Remarks</th></tr></thead><tbody id="transactions"></tbody></table></div>
-   <nav aria-label="Transaction periods">
-    <div id="monthTabs" class="period-tabs" role="group" aria-label="Months"></div>
-    <div id="yearTabs" class="period-tabs" role="group" aria-label="Years"></div>
-   </nav>
-   <div class="period-tabs"><button id="exportExcel">Export to new Excel file</button><button id="csv">Export as CSV</button></div>
-  </section>
- </div>
- </div>
- <section class="reports" id="reportsView" hidden>
-  <h2>Reports</h2>
+<p id="status" role="status">Loading…</p>
+<main>
+<div id="workspace" data-view="ledger" hidden>
+ <nav class="views" id="views" aria-label="Views">
+  <button type="button" data-view="ledger">Ledger</button>
+  <button type="button" data-view="reports">Reports</button>
+  <button type="button" data-view="search">Search</button>
+ </nav>
+ <section id="ledgerView" class="panel" aria-label="Ledger">
   <div class="filters">
+   <select id="yearFilter" aria-label="Year"></select>
+   <select id="monthFilter" aria-label="Month"></select>
+  </div>
+  <div id="entries"></div>
+  <button type="button" class="more" id="showMore" hidden>Show more</button>
+  <nav class="desk-nav" aria-label="Transaction periods">
+   <div id="monthTabs" class="period-tabs" role="group" aria-label="Months"></div>
+   <div id="yearTabs" class="period-tabs" role="group" aria-label="Years"></div>
+   <div class="period-tabs"><button type="button" id="ledgerExcel">Export to new Excel file</button><button type="button" id="ledgerCsv">Export as CSV</button></div>
+  </nav>
+ </section>
+ <section id="searchView" class="panel" aria-label="Search">
+  <div class="search-bar">
+   <label class="wide">Search<input id="search" type="search" placeholder="Vegetables, gas, 2500" autocomplete="off"></label>
+   <label>From<input id="from" type="date"></label>
+   <label>To<input id="to" type="date"></label>
+  </div>
+  <p class="count" id="count"></p>
+  <div id="results"></div>
+  <button type="button" class="more" id="showMoreResults" hidden>Show more</button>
+  <div class="exports" id="exports">
+   <button type="button" id="exportExcel">Export to Excel</button>
+   <button type="button" id="csv">Export as CSV</button>
+   <button type="button" id="clearSearch">Clear search</button>
+  </div>
+ </section>
+ <section class="panel reports" id="reportsView" aria-label="Reports">
+  <h2>Expenses by month</h2>
+  <div class="report-filters">
    <label>Month<select id="reportMonth"><option value="all">All months</option></select></label>
    <label>Year<select id="reportYear"><option value="all">All years</option></select></label>
   </div>
-  <div class="scroll"><table><thead><tr><th>Month</th><th>Expenses</th></tr></thead><tbody id="report"></tbody></table></div>
+  <table><thead><tr><th>Month</th><th>Expenses</th></tr></thead><tbody id="report"></tbody></table>
  </section>
 </div>
 </main>
+<button type="button" class="fab" id="newEntry" aria-label="New entry" title="New entry" hidden>+</button>
+<dialog id="entryDialog" aria-labelledby="entryTitle">
+ <form id="entryForm" novalidate>
+  <h2 id="entryTitle" tabindex="-1">New entry</h2>
+  <div class="pair date-description">
+   <label>Date<input id="date" type="date"></label>
+   <label>Description<input id="description" list="descriptionSuggestions" autocomplete="off" maxlength="240"></label>
+  </div>
+  <datalist id="descriptionSuggestions"></datalist>
+  <div class="pair">
+   <label>Income (₹)<input id="inAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
+   <label>Expense (₹)<input id="outAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
+  </div>
+  <label>Remarks<input id="remarks" maxlength="500" autocomplete="off"></label>
+  <div class="swatches" id="highlightField" role="group" aria-label="Highlight"><span>Highlight</span></div>
+  <p class="error" id="entryError" role="alert"></p>
+  <div class="actions">
+   <button type="button" class="danger" id="deleteEntry">Delete</button>
+   <span class="spacer"></span>
+   <button type="button" id="cancelEntry">Cancel</button>
+   <button type="submit" class="primary">Save</button>
+  </div>
+ </form>
+</dialog>
 <script>
 'use strict';
 const utf8 = new TextEncoder();
@@ -178,7 +217,7 @@ function excelHighlights(sheet) {
   }
   return rules;
 }
-let workbook, activeEditor, selectedYear, selectedMonth;
+let workbook;
 const excelType='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 async function fingerprint(buffer) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -186,11 +225,6 @@ async function fingerprint(buffer) {
 function currentPeriod() {
   const today=new Date();
   return {year:today.getFullYear(),month:today.getMonth()+1};
-}
-function goToCurrentMonth() {
-  const {year,month}=currentPeriod();
-  selectedYear=year;
-  selectedMonth=month;
 }
 const status = message => { get('status').textContent = message; };
 const unsupported = message => { throw new Error(message); };
@@ -638,217 +672,9 @@ function insertBackdatedEntry(entry) {
     throw error;
   }
 }
-function filtered() {
-  const query=get('search').value.trim().toLowerCase();
-  const from=get('from').value, to=get('to').value;
-  return workbook.records.filter(record=>!record.deleted && [record.description,record.remarks].some(value=>value.toLowerCase().includes(query)) &&
-    (!from || record.date>=from) && (!to || record.date<=to))
-    .sort((a,b)=>{
-      const dated=record=>/^\d{4}-\d{2}-\d{2}$/.test(record.date);
-      return Number(dated(b))-Number(dated(a)) ||
-        (dated(a) && dated(b)?b.date.localeCompare(a.date):0) || b.row-a.row;
-    });
-}
-function searchActive() {
-  return Boolean(get('search').value.trim() || get('from').value || get('to').value);
-}
-function tableCell(row, value, numeric=false) {
-  const cell=row.insertCell();
-  cell.textContent=value;
-  if (numeric) cell.className='money';
-  return cell;
-}
-function editCell(row, value, record, field, label, numeric=false) {
-  const cell=tableCell(row,'',numeric);
-  const content=document.createElement('div');
-  content.className=field==='description'||field==='remarks'?'editable-value description':'editable-value';
-  const text=document.createElement('span');
-  text.textContent=value;
-  const button=document.createElement('button');
-  button.className='cell-edit';
-  button.textContent='✎';
-  button.title='Edit '+label;
-  button.setAttribute('aria-label','Edit '+label+' for '+(record.description||'row '+record.row));
-  button.type='button';
-  button.onclick=()=>editInline(cell,content,record,field,label);
-  if (field==='date' && (record.income!==null || record.expense!==null)) {
-    const tools=document.createElement('span');
-    tools.className='row-tools';
-    const remove=document.createElement('button');
-    remove.type='button';
-    remove.className='cell-edit delete-entry';
-    remove.textContent='×';
-    remove.title='Delete entry';
-    remove.setAttribute('aria-label','Delete '+(record.description||'transaction'));
-    remove.onclick=()=>deleteTransaction(record);
-    const highlight=document.createElement('button');
-    highlight.type='button';
-    highlight.className='cell-edit highlight-entry';
-    highlight.title='Choose row highlight color';
-    highlight.setAttribute('aria-label','Highlight '+(record.description||'transaction'));
-    highlight.setAttribute('aria-expanded','false');
-    highlight.style.setProperty('--swatch',highlightColors[record.highlightColor]??'#fff');
-    highlight.onclick=()=>chooseHighlight(highlight,row,record);
-    tools.append(highlight,remove);
-    content.append(tools);
-  }
-  content.append(text,button);
-  cell.append(content);
-}
-function paintHighlight(row,color) {
-  row.classList.toggle('highlighted',Boolean(color));
-  row.style.setProperty('--row-highlight',highlightColors[color]??'');
-}
-function chooseHighlight(trigger,row,record) {
-  const existing=trigger.parentElement.querySelector('.highlight-palette:popover-open');
-  if (existing) {existing.hidePopover();return;}
-  const palette=document.createElement('div');
-  palette.className='highlight-palette';
-  palette.setAttribute('popover','auto');
-  palette.setAttribute('role','group');
-  palette.setAttribute('aria-label','Row highlight colors');
-  for (const [color,value] of [...Object.entries(highlightColors),['none','#fff']]) {
-    const option=document.createElement('button');
-    option.type='button';
-    option.style.setProperty('--swatch',value);
-    option.title=color[0].toUpperCase()+color.slice(1);
-    option.setAttribute('aria-label',option.title);
-    option.setAttribute('aria-pressed',String(color===(record.highlightColor??'none')));
-    option.onclick=()=>{
-      const next=color==='none'?undefined:color;
-      palette.hidePopover();
-      trigger.focus();
-      if (next===record.highlightColor || !userChange({type:'highlight',target:targetOf(record),color:next??null})) return;
-      paintHighlight(row,record.highlightColor);
-      trigger.style.setProperty('--swatch',value);
-    };
-    palette.append(option);
-  }
-  palette.addEventListener('toggle',event=>{
-    if (event.newState==='closed') {
-      trigger.setAttribute('aria-expanded','false');
-      palette.remove();
-    }
-  });
-  trigger.parentElement.append(palette);
-  palette.showPopover();
-  const anchor=trigger.getBoundingClientRect();
-  const left=Math.max(4,Math.min(anchor.left,innerWidth-palette.offsetWidth-4));
-  const top=anchor.bottom+palette.offsetHeight+8<=innerHeight
-    ? anchor.bottom+4 : Math.max(4,anchor.top-palette.offsetHeight-4);
-  palette.style.left=left+'px';
-  palette.style.top=top+'px';
-  trigger.setAttribute('aria-expanded','true');
-  palette.querySelector('[aria-pressed="true"]').focus();
-}
-function editInline(cell,content,record,field,label) {
-  activeEditor?.(false);
-  const editor=document.createElement('form');
-  editor.className='inline-editor';
-  const input=document.createElement('input');
-  const column={date:'A',description:'B',income:'C',expense:'D',remarks:'F'}[field];
-  const amount=column==='C'||column==='D';
-  input.type=amount?'number':field==='date'?'date':'text';
-  input.value=record[field]??'';
-  input.setAttribute('aria-label','Edit '+label);
-  if (amount) {input.step='.01';input.inputMode='decimal';}
-  if (field==='date' || field==='description') input.required=Boolean(record[field]);
-  if (field==='description' || field==='remarks') input.maxLength=field==='description'?240:500;
-  const controls=document.createElement('div');
-  controls.className='inline-controls';
-  const save=document.createElement('button');
-  save.className='cell-edit primary';
-  save.textContent='✓';
-  save.setAttribute('aria-label','Save '+label);
-  const cancel=document.createElement('button');
-  cancel.type='button';
-  cancel.className='cell-edit';
-  cancel.textContent='×';
-  cancel.setAttribute('aria-label','Cancel edit');
-  const close=focus=>{
-    cell.replaceChildren(content);
-    activeEditor=null;
-    if (focus) content.querySelector('button[title^="Edit"]').focus();
-  };
-  cancel.onclick=()=>close(true);
-  editor.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();close(true);}};
-  editor.onsubmit=event=>{
-    event.preventDefault();
-    if (!input.reportValidity()) return;
-    const value=amount?asNumber(input.value):input.value.trim();
-    if (value===record[field]) {close(true);return;}
-    if (field==='description' && record.description && !value) {
-      status('Enter a description.');return;
-    }
-    if (!userChange({type:'edit',target:targetOf(record),field,value})) return;
-    const viewport=get('transactionScroll');
-    const scrollTop=viewport.scrollTop;
-    render();
-    viewport.scrollTop=scrollTop;
-  };
-  controls.append(save,cancel);
-  editor.append(input,controls);
-  cell.replaceChildren(editor);
-  activeEditor=close;
-  input.focus();
-  if (input.type==='text') input.select();
-}
 const monthKey = record => record.dateReview ? 'Date review'
   : /^\d{4}-\d{2}-\d{2}$/.test(record.date) ? record.date.slice(0,7) : 'Undated';
 const monthLabel = key => key.replace(/^(\d{4})-(\d{2})$/, '$2-$1');
-function fitTransactionRows() {
-  const viewport=get('transactionScroll');
-  const rows=get('transactions').rows;
-  viewport.style.maxHeight=rows.length>20
-    ? 'min(55vh, '+(rows[19].getBoundingClientRect().bottom-viewport.getBoundingClientRect().top+viewport.scrollTop)+'px)'
-    : '';
-}
-new ResizeObserver(fitTransactionRows).observe(get('transactions').closest('table'));
-function transactionRows() {
-  const rows=filtered();
-  const month=String(selectedMonth).padStart(2,'0');
-  if (selectedMonth==='review') return rows.filter(record=>monthKey(record)==='Date review');
-  if (selectedMonth===0) return rows.filter(record=>monthKey(record)==='Undated');
-  if (selectedYear==='all' && selectedMonth==='all') return rows;
-  return rows.filter(record=>{
-    const key=monthKey(record);
-    return /^\d{4}-\d{2}$/.test(key) &&
-      (selectedYear==='all' || key.startsWith(selectedYear+'-')) &&
-      (selectedMonth==='all' || key.endsWith('-'+month));
-  });
-}
-function render() {
-  const table=get('transactions');
-  table.replaceChildren();
-  activeEditor=null;
-  const searching=searchActive();
-  get('closeSearch').hidden=!searching;
-  get('balanceHeading').hidden=searching;
-  get('balanceColumn').hidden=searching;
-  const visibleRows=transactionRows();
-  renderMonthNavigation();
-  for (const record of visibleRows) {
-    const row=table.insertRow();
-    paintHighlight(row,record.highlightColor);
-    editCell(row,displayDate(record.date),record,'date','date');
-    editCell(row,record.description,record,'description','description');
-    editCell(row,record.income===null?'':money.format(record.income),record,'income','income',true);
-    editCell(row,record.expense===null?'':money.format(record.expense),record,'expense','expense',true);
-    if (!searching) tableCell(row,record.balance===null?'':money.format(record.balance),true);
-    editCell(row,record.remarks,record,'remarks','remarks');
-  }
-  get('transactionScroll').scrollTop=0;
-  fitTransactionRows();
-  renderExpenseReport();
-  const latest=workbook.records.findLast(record=>record.balance!==null);
-  get('balance').textContent=latest?money.format(latest.balance):'—';
-  renderPeriodTotals();
-  const yearLabel=selectedYear==='all'?'All years':selectedYear;
-  const label=selectedMonth==='review'?'Date review':selectedMonth===0?'Undated'
-    : (selectedMonth==='all'?'All months':monthNames[selectedMonth-1])+' · '+yearLabel;
-  get('count').textContent=visibleRows.length+' matching '+(visibleRows.length===1?'row':'rows')+' · '+label;
-  get('csv').disabled=get('exportExcel').disabled=visibleRows.length===0;
-}
 function renderExpenseReport() {
   const picker=get('reportYear');
   const current=currentPeriod().year;
@@ -878,17 +704,6 @@ function renderExpenseReport() {
     }
   }
 }
-function renderPeriodTotals() {
-  const {year,month}=currentPeriod();
-  const yearPrefix=year+'-';
-  const monthPrefix=yearPrefix+String(month).padStart(2,'0');
-  for (const [field,select,element] of [['income','incomePeriod','income'],['expense','expensePeriod','expense']]) {
-    const prefix=get(select).value==='year'?yearPrefix:monthPrefix;
-    const total=workbook.records.reduce((sum,record)=>monthKey(record).startsWith(prefix)
-      ? sum+pennies(record[field]) : sum,0);
-    get(element).textContent=money.format(total/100);
-  }
-}
 function datedYears() {
   const years=new Set();
   for (const record of workbook.records) {
@@ -896,53 +711,6 @@ function datedYears() {
     if (!record.deleted && /^\d{4}-\d{2}$/.test(key)) years.add(Number(key.slice(0,4)));
   }
   return [...years].sort((a,b)=>b-a);
-}
-function renderMonthNavigation() {
-  const current=currentPeriod();
-  const tabs=get('monthTabs');
-  const focused=document.activeElement?.dataset.month;
-  tabs.replaceChildren();
-  const addTab=(label,month)=>{
-    const button=document.createElement('button');
-    button.type='button';
-    button.textContent=label;
-    button.dataset.month=month;
-    button.setAttribute('aria-pressed',String(month===selectedMonth));
-    button.onclick=()=>{selectedMonth=month;render();};
-    tabs.append(button);
-    if (focused===String(month)) button.focus();
-  };
-  addTab('All','all');
-  monthNames.forEach((name,index)=>addTab(name,index+1));
-  if (workbook.records.some(record=>!record.deleted && monthKey(record)==='Undated')) addTab('Undated',0);
-  if (workbook.records.some(record=>!record.deleted && record.dateReview)) addTab('Date review','review');
-  const yearTabs=get('yearTabs');
-  const focusedYear=document.activeElement?.dataset.year;
-  yearTabs.replaceChildren();
-  for (const year of ['all',...datedYears()]) {
-    const button=document.createElement('button');
-    button.type='button';
-    button.textContent=year==='all'?'All':year;
-    button.dataset.year=year;
-    button.setAttribute('aria-pressed',String(year===selectedYear));
-    button.onclick=()=>{
-      if (year!==selectedYear) {
-        selectedYear=year;
-        if (year!=='all') {
-          if (selectedMonth!=='all') selectedMonth=year===current.year?current.month:1;
-        }
-        render();
-      }
-    };
-    yearTabs.append(button);
-    if (focusedYear===String(year)) button.focus();
-  }
-}
-function resetEntryForm() {
-  get('entry').reset();
-  get('descriptionSuggestions').replaceChildren();
-  const today=new Date();
-  get('date').value=new Date(today-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
 function suggestDescriptions() {
   const query=get('description').value.trim().toLowerCase();
@@ -961,7 +729,7 @@ function suggestDescriptions() {
   suggestions.replaceChildren(...ordered.slice(0,15).map(([,value])=>new Option(value,value)));
 }
 get('description').oninput=suggestDescriptions;
-function download(blob,name) {
+function saveFile(blob,name) {
   const link=document.createElement('a');
   link.href=URL.createObjectURL(blob);
   link.download=name;
@@ -1001,25 +769,25 @@ function createSearchWorkbook(records,includeBalance) {
   return zip(new Map(Object.entries(data).map(([path,part])=>[path,storedPart(utf8.encode(part))])));
 }
 function showWorkbook(opened) {
-  workbook=opened;goToCurrentMonth();
+  workbook=opened;
+  shownCount=shownResults=PAGE;
   get('reportYear').value='';
   get('reportMonth').value='all';
-  showSyncState();
+  for (const id of ['yearFilter','monthFilter']) get(id).replaceChildren();
   for (const id of ['search','from','to']) get(id).value='';
-  showSearchFilters(false);
+  showSyncState();
   get('workspace').hidden=false;
-  get('viewToggle').disabled=false;
-  showReports(false);
-  resetEntryForm();render();
+  get('newEntry').hidden=false;
+  showView('ledger');
+  renderFilters();
+  if (matchMedia('(min-width:900px)').matches) {
+    // PC opens on this month, as before; phones show every month, newest first.
+    const {year,month}=currentPeriod();
+    get('yearFilter').value=String(year);
+    if (get('yearFilter').value===String(year)) get('monthFilter').value=String(month).padStart(2,'0');
+  }
+  render();
 }
-function showReports(visible) {
-  const toggle=get('viewToggle');
-  get('ledgerView').hidden=visible;
-  get('reportsView').hidden=!visible;
-  get('status').hidden=visible;
-  toggle.textContent=visible?'Back to ledger':'Reports';
-}
-get('viewToggle').onclick=()=>showReports(get('reportsView').hidden);
 function applyAdd(entry) {
   if (insertBackdatedEntry(entry)) return true;
   const record={...entry,row:workbook.lastUsed+1,fresh:true};
@@ -1029,26 +797,6 @@ function applyAdd(entry) {
   calculateNewBalances();
   return false;
 }
-get('entry').onsubmit=event=>{
-  event.preventDefault();
-  const description=get('description').value.trim();
-  const income=asNumber(get('inAmount').value);
-  const expense=asNumber(get('outAmount').value);
-  if (!description) {status('Enter a description.');return;}
-  // One entry may have Income, Expense, or both (for example money received and handed back).
-  if (income<0 || expense<0 || !(income>0 || expense>0)) {
-    status('Enter a positive amount in Income, Expense, or both.');return;
-  }
-  const date=get('date').value;
-  const entry={date,description,income,expense,remarks:get('remarks').value.trim()};
-  const change=userChange({type:'add',entry});
-  if (!change) return;
-  if (change.result) {
-    selectedYear=Number(date.slice(0,4));
-    selectedMonth=Number(date.slice(5,7));
-  }
-  resetEntryForm();render();
-};
 function removeLedgerRow(position) {
   const original=workbook;
   const sheet=original.sheet.cloneNode(true);
@@ -1123,38 +871,6 @@ function removeLedgerRow(position) {
     throw error;
   }
 }
-function deleteTransaction(record) {
-  if (!confirm('Delete “'+(record.description||'this transaction')+'” from '+workbook.name+'?')) return;
-  if (!userChange({type:'delete',target:targetOf(record)})) return;
-  const viewport=get('transactionScroll');
-  const scrollTop=viewport.scrollTop;
-  render();
-  viewport.scrollTop=scrollTop;
-}
-for (const id of ['search','from','to']) get(id).oninput=render;
-function showSearchFilters(visible) {
-  const button=get('toggleSearch');
-  get('searchFilters').hidden=!visible;
-  button.setAttribute('aria-expanded',String(visible));
-  button.textContent=visible?'Hide search':'Search';
-}
-function closeSearchFilters() {
-  const hadFilters=searchActive();
-  for (const id of ['search','from','to']) get(id).value='';
-  showSearchFilters(false);
-  if (hadFilters) {
-    goToCurrentMonth();
-    render();
-  }
-  get('toggleSearch').focus();
-}
-get('closeSearch').onclick=closeSearchFilters;
-get('toggleSearch').onclick=()=>{
-  if (!get('searchFilters').hidden) {closeSearchFilters();return;}
-  showSearchFilters(true);
-  get('search').focus();
-};
-for (const id of ['incomePeriod','expensePeriod']) get(id).onchange=renderPeriodTotals;
 monthNames.forEach((name,index)=>get('reportMonth').add(new Option(name,index+1)));
 for (const id of ['reportMonth','reportYear']) get(id).onchange=renderExpenseReport;
 async function writeExcelHighlights(parts,serialize) {
@@ -1242,17 +958,324 @@ async function exportWorkbook() {
   parts.set(workbook.sheetPath,serialize(workbook.sheet));
   return zip(parts);
 }
-get('exportExcel').onclick=()=>{
-  const rows=transactionRows();
+function exportExcel(rows,withBalance) {
+  if (rows.length) saveFile(createSearchWorkbook(rows,withBalance),'Hormony House - Search Results.xlsx');
+}
+function exportCsv(rows,withBalance) {
   if (!rows.length) return;
-  download(createSearchWorkbook(rows,!searchActive()),'Hormony House - Search Results.xlsx');
-};
-get('csv').onclick=()=>{
   const escape=value=>'"'+(typeof value==='number' ? String(value) :
     String(value??'').replace(/^\s*[=+@-]/,text=>"'"+text)).replaceAll('"','""')+'"';
-  const allRows=[columns,...transactionRows().map(r=>[displayDate(r.date),r.description,r.income,r.expense,r.balance,r.remarks])];
-  const rows=searchActive()?allRows.map(row=>row.filter((_,index)=>index!==4)):allRows;
-  download(new Blob(['\uFEFF',rows.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Hormony House Report.csv');
+  const allRows=[columns,...rows.map(r=>[displayDate(r.date),r.description,r.income,r.expense,r.balance,r.remarks])];
+  const lines=withBalance?allRows:allRows.map(row=>row.filter((_,index)=>index!==4));
+  saveFile(new Blob(['﻿',lines.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Hormony House Report.csv');
+}
+// Search results leave out the balance when words are searched, because the rows are not consecutive.
+get('exportExcel').onclick=()=>{if (searchActive()) exportExcel(filtered(),!get('search').value.trim());};
+get('csv').onclick=()=>{if (searchActive()) exportCsv(filtered(),!get('search').value.trim());};
+get('ledgerExcel').onclick=()=>exportExcel(transactionRows(),true);
+get('ledgerCsv').onclick=()=>exportCsv(transactionRows(),true);
+// ---------------------------------------------------------------------------
+// The ledger list, search and the entry window
+// ---------------------------------------------------------------------------
+const PAGE=200;
+let shownCount=PAGE, shownResults=PAGE;
+const isoDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value??'');
+const datedKey=key=>/^\d{4}-\d{2}$/.test(key);
+const amount=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const compact=new Intl.NumberFormat('en-IN',{maximumFractionDigits:2});
+const element=(tag,className,text)=>{
+  const node=document.createElement(tag);
+  if (className) node.className=className;
+  if (text!==undefined) node.textContent=text;
+  return node;
+};
+// Newest first; undated rows and rows whose date needs a review come last.
+function newestFirst(a,b) {
+  return Number(isoDate(b.date))-Number(isoDate(a.date)) ||
+    (isoDate(a.date) && isoDate(b.date)?b.date.localeCompare(a.date):0) || b.row-a.row;
+}
+function ledgerOrder(a,b) {
+  const rank=record=>{const key=monthKey(record);return datedKey(key)?0:key==='Date review'?1:2;};
+  return rank(a)-rank(b) || newestFirst(a,b);
+}
+function filtered() {
+  const query=get('search').value.trim().toLowerCase();
+  const from=get('from').value, to=get('to').value;
+  return workbook.records.filter(record=>!record.deleted &&
+    [record.description,record.remarks,record.income??'',record.expense??''].some(value=>String(value).toLowerCase().includes(query)) &&
+    (!from || record.date>=from) && (!to || record.date<=to))
+    .sort(newestFirst);
+}
+function searchActive() {
+  return Boolean(get('search').value.trim() || get('from').value || get('to').value);
+}
+function tableCell(row, value, numeric=false) {
+  const cell=row.insertCell();
+  cell.textContent=value;
+  if (numeric) cell.className='money';
+  return cell;
+}
+function entryButton(record) {
+  const button=element('button','entry');
+  button.type='button';
+  if (record.highlightColor) button.style.setProperty('--row',highlightColors[record.highlightColor]);
+  const main=element('span','main');
+  main.append(element('span','desc',record.description||'—'));
+  if (record.remarks) main.append(element('span','note',record.remarks));
+  const amounts=element('span','amt');
+  if (record.income!==null) amounts.append(element('span','in','+'+amount.format(record.income)));
+  if (record.expense!==null) amounts.append(element('span','out','−'+amount.format(record.expense)));
+  button.append(element('span','date',displayDate(record.date)||'No date'),main,amounts);
+  button.onclick=()=>openEntry(record);
+  return button;
+}
+function monthSummaries() {
+  const summaries=new Map();
+  for (const record of workbook.records) {
+    if (record.deleted) continue;
+    const key=monthKey(record);
+    const summary=summaries.get(key)??{income:0,expense:0,balance:null};
+    summary.income+=pennies(record.income);
+    summary.expense+=pennies(record.expense);
+    summaries.set(key,summary);
+  }
+  // Month-end balances come from the dates, starting at the current balance and stepping back a
+  // month at a time, so income − expense = balance always adds up, even when a row sits out of
+  // date order in Excel (its own running balance then also counts the rows above it).
+  const latest=workbook.records.findLast(record=>!record.deleted && record.balance!==null);
+  if (latest) {
+    let running=pennies(latest.balance);
+    for (const key of [...summaries.keys()].filter(datedKey).sort().reverse()) {
+      const summary=summaries.get(key);
+      summary.balance=running/100;
+      running-=summary.income-summary.expense;
+    }
+  }
+  return summaries;
+}
+function monthHeading(key,summary) {
+  const heading=element('div','month');
+  heading.append(element('span','month-name',datedKey(key)?monthNames[Number(key.slice(5))-1]+' '+key.slice(0,4):key));
+  const figure=(kind,value,label)=>{
+    const node=element('span','fig');
+    node.append(element('span','pill '+kind,compact.format(value)),element('span','lbl',label));
+    return node;
+  };
+  const sums=element('span','sums');
+  sums.append(figure('in',summary.income/100,'income'),element('span','op','−'),figure('out',summary.expense/100,'expense'));
+  // The balance at the end of the month; the current balance for the latest month.
+  if (summary.balance!==null) sums.append(element('span','op','='),figure('bal',summary.balance,'balance'));
+  heading.append(sums);
+  return heading;
+}
+function renderFilters() {
+  const year=get('yearFilter'), month=get('monthFilter');
+  const chosenYear=year.value||'all', chosenMonth=month.value||'all';
+  year.replaceChildren(new Option('All years','all'),...datedYears().map(value=>new Option(value,String(value))));
+  const months=[new Option('All months','all'),...monthNames.map((name,index)=>new Option(name,String(index+1).padStart(2,'0')))];
+  if (workbook.records.some(record=>!record.deleted && monthKey(record)==='Undated')) months.push(new Option('Undated','undated'));
+  if (workbook.records.some(record=>!record.deleted && record.dateReview)) months.push(new Option('Date review','review'));
+  month.replaceChildren(...months);
+  year.value=[...year.options].some(option=>option.value===chosenYear)?chosenYear:'all';
+  month.value=[...month.options].some(option=>option.value===chosenMonth)?chosenMonth:'all';
+  // PC: the same choices as rows of buttons under the list.
+  for (const [container,select] of [['monthTabs',month],['yearTabs',year]]) {
+    const focused=get(container).contains(document.activeElement)?document.activeElement.dataset.value:null;
+    get(container).replaceChildren(...[...select.options].map(option=>{
+      const button=element('button',undefined,option.value==='all'?'All':option.text);
+      button.type='button';
+      button.dataset.value=option.value;
+      button.setAttribute('aria-pressed',String(option.value===select.value));
+      button.onclick=()=>{select.value=option.value;shownCount=PAGE;renderFilters();renderLedger();};
+      return button;
+    }));
+    if (focused) get(container).querySelector('[data-value="'+focused+'"]')?.focus();
+  }
+}
+function transactionRows() {
+  const year=get('yearFilter').value||'all', month=get('monthFilter').value||'all';
+  return workbook.records.filter(record=>{
+    if (record.deleted) return false;
+    const key=monthKey(record);
+    if (month==='review') return key==='Date review';
+    if (month==='undated') return key==='Undated';
+    if (!datedKey(key)) return year==='all' && month==='all';
+    return (year==='all' || key.startsWith(year+'-')) && (month==='all' || key.endsWith('-'+month));
+  }).sort(ledgerOrder);
+}
+function renderLedger() {
+  const list=get('entries');
+  const rows=transactionRows();
+  const summaries=monthSummaries();
+  list.replaceChildren();
+  let lastKey=null;
+  for (const record of rows.slice(0,shownCount)) {
+    const key=monthKey(record);
+    if (key!==lastKey) {list.append(monthHeading(key,summaries.get(key)));lastKey=key;}
+    list.append(entryButton(record));
+  }
+  if (!rows.length) list.append(element('p','empty','No entries for this period.'));
+  get('showMore').hidden=rows.length<=shownCount;
+  get('ledgerExcel').disabled=get('ledgerCsv').disabled=!rows.length;
+}
+function renderSearch() {
+  const results=get('results');
+  results.replaceChildren();
+  const active=searchActive();
+  const rows=active?filtered():[];
+  for (const record of rows.slice(0,shownResults)) results.append(entryButton(record));
+  get('count').textContent=!active ? 'Search descriptions, remarks and amounts, or pick From and To dates.'
+    : rows.length+' '+(rows.length===1?'result':'results');
+  get('showMoreResults').hidden=rows.length<=shownResults;
+  get('exports').hidden=!rows.length;
+}
+function render() {
+  if (!workbook) return;
+  renderFilters();
+  renderLedger();
+  renderSearch();
+  renderExpenseReport();
+}
+get('showMore').onclick=()=>{shownCount+=PAGE;renderLedger();};
+get('showMoreResults').onclick=()=>{shownResults+=PAGE;renderSearch();};
+for (const id of ['yearFilter','monthFilter']) get(id).onchange=()=>{shownCount=PAGE;renderLedger();scrollTo(0,0);};
+for (const id of ['search','from','to']) get(id).oninput=()=>{shownResults=PAGE;renderSearch();};
+get('clearSearch').onclick=()=>{
+  for (const id of ['search','from','to']) get(id).value='';
+  shownResults=PAGE;renderSearch();get('search').focus();
+};
+function showView(view) {
+  get('workspace').dataset.view=view;
+  for (const button of get('views').children) button.setAttribute('aria-pressed',String(button.dataset.view===view));
+  scrollTo(0,0);
+}
+get('views').onclick=event=>{
+  const button=event.target.closest('button[data-view]');
+  if (button) showView(button.dataset.view);
+};
+
+// The entry window: + opens it empty; tapping an entry opens it filled in.
+const entryDialog=get('entryDialog');
+let editing=null, chosenHighlight, startValues='';
+for (const [color,value] of [['none','#fff'],...Object.entries(highlightColors)]) {
+  const swatch=element('button');
+  swatch.type='button';
+  swatch.dataset.color=color;
+  swatch.style.setProperty('--swatch',value);
+  swatch.title=color==='none'?'No highlight':color[0].toUpperCase()+color.slice(1);
+  swatch.setAttribute('aria-label',swatch.title);
+  swatch.onclick=()=>pickHighlight(color==='none'?undefined:color);
+  get('highlightField').append(swatch);
+}
+function pickHighlight(color) {
+  chosenHighlight=color;
+  for (const swatch of get('highlightField').querySelectorAll('button')) {
+    swatch.setAttribute('aria-pressed',String(swatch.dataset.color===(color??'none')));
+  }
+}
+const entryValues=()=>JSON.stringify([...['date','description','inAmount','outAmount','remarks'].map(id=>get(id).value),chosenHighlight??'']);
+const entryError=message=>{get('entryError').textContent=message;};
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+function openEntry(record=null) {
+  if (!workbook || entryDialog.open) return;
+  editing=record;
+  get('entryForm').reset();
+  entryError('');
+  get('descriptionSuggestions').replaceChildren();
+  get('entryTitle').textContent=record?'Edit entry':'New entry';
+  get('date').value=record?(isoDate(record.date)?record.date:''):today();
+  get('description').value=record?.description??'';
+  get('inAmount').value=record?.income??'';
+  get('outAmount').value=record?.expense??'';
+  get('remarks').value=record?.remarks??'';
+  const hasAmounts=!record || record.income!==null || record.expense!==null;
+  pickHighlight(record?.highlightColor);
+  get('highlightField').hidden=!hasAmounts;
+  get('deleteEntry').hidden=!record || !hasAmounts;
+  startValues=entryValues();
+  entryDialog.showModal();
+  history.pushState({entryDialog:true},'');
+  (record?get('entryTitle'):get('description')).focus();
+}
+function closeEntry() {
+  if (entryDialog.open) entryDialog.close();
+}
+function cancelEntry() {
+  if (entryValues()!==startValues && !confirm('Discard your changes?')) return false;
+  closeEntry();
+  return true;
+}
+entryDialog.addEventListener('cancel',event=>{event.preventDefault();cancelEntry();});
+entryDialog.addEventListener('close',()=>{
+  editing=null;
+  if (history.state?.entryDialog) history.back();
+});
+// The phone's Back button closes the window instead of leaving the app.
+addEventListener('popstate',()=>{
+  if (entryDialog.open && !cancelEntry()) history.pushState({entryDialog:true},'');
+});
+get('cancelEntry').onclick=cancelEntry;
+get('newEntry').onclick=()=>openEntry();
+get('entryForm').onsubmit=event=>{
+  event.preventDefault();
+  const date=get('date').value;
+  const description=get('description').value.trim();
+  const income=asNumber(get('inAmount').value);
+  const expense=asNumber(get('outAmount').value);
+  const remarks=get('remarks').value.trim();
+  const failed=()=>{entryError(get('status').textContent);render();};
+  if ((income??0)<0 || (expense??0)<0) {entryError('Amounts can’t be negative.');return;}
+  if (!editing) {
+    if (!date) {entryError('Enter a date.');return;}
+    if (!description) {entryError('Enter a description.');return;}
+    // One entry may have Income, Expense, or both (for example money received and handed back).
+    if (!(income>0 || expense>0)) {entryError('Enter a positive amount in Income, Expense, or both.');return;}
+    const entry={date,description,income,expense,remarks};
+    if (!userChange({type:'add',entry})) {failed();return;}
+    if (chosenHighlight) {
+      const key=recordKey(entry);
+      const added=workbook.records.filter(record=>!record.deleted && recordKey(record)===key).sort((a,b)=>b.row-a.row)[0];
+      if (added) userChange({type:'highlight',target:targetOf(added),color:chosenHighlight});
+    }
+    // Make sure the new entry is in view.
+    const key=date.slice(0,7);
+    const year=get('yearFilter').value, month=get('monthFilter').value;
+    if ((year!=='all' && !key.startsWith(year+'-')) || (month!=='all' && !key.endsWith('-'+month))) {
+      get('yearFilter').value='all';get('monthFilter').value='all';
+    }
+    closeEntry();render();
+    return;
+  }
+  let record;
+  try {record=findTarget(targetOf(editing));}
+  catch {entryError('This entry was changed on another device. Close this window and open the entry again.');return;}
+  const hasAmounts=record.income!==null || record.expense!==null;
+  if (!date && isoDate(record.date)) {entryError('Enter a date.');return;}
+  if (!description && record.description) {entryError('Enter a description.');return;}
+  if (hasAmounts && income===null && expense===null) {
+    entryError('Enter an amount in Income, Expense, or both. To remove the entry, use Delete.');return;
+  }
+  const changes=[];
+  if (date && date!==record.date) changes.push(['date',date]);
+  if (description!==(record.description??'').trim()) changes.push(['description',description]);
+  if (remarks!==(record.remarks??'').trim()) changes.push(['remarks',remarks]);
+  if (income!==record.income) changes.push(['income',income]);
+  if (expense!==record.expense) changes.push(['expense',expense]);
+  for (const [field,value] of changes) {
+    if (!userChange({type:'edit',target:targetOf(record),field,value})) {failed();return;}
+  }
+  if (hasAmounts && chosenHighlight!==record.highlightColor &&
+    !userChange({type:'highlight',target:targetOf(record),color:chosenHighlight??null})) {failed();return;}
+  closeEntry();render();
+};
+get('deleteEntry').onclick=()=>{
+  if (!editing) return;
+  let record;
+  try {record=findTarget(targetOf(editing));}
+  catch {entryError('This entry was changed on another device. Close this window and open the entry again.');return;}
+  if (!confirm('Delete “'+(record.description||'this entry')+'” from '+workbook.name+'?')) return;
+  if (!userChange({type:'delete',target:targetOf(record)})) {entryError(get('status').textContent);render();return;}
+  closeEntry();render();
 };
 // ---------------------------------------------------------------------------
 // Changes made on this device
@@ -1345,12 +1368,7 @@ async function rebuild(bytes,changes) {
     catch(error) {skipped.push(describeChange(change)+(error.conflict?'':' ('+error.message.replace(/\.$/,'')+')'));}
   }
   if (first) showWorkbook(workbook);
-  else {
-    const viewport=get('transactionScroll');
-    const scrollTop=viewport.scrollTop;
-    render();
-    viewport.scrollTop=scrollTop;
-  }
+  else render();
   return {kept,skipped};
 }
 async function withRebuildLock(task) {
@@ -1635,9 +1653,9 @@ get('signOut').onclick=async ()=>{
     // Nothing is waiting, so remove the ledger copy from this device too.
     await store('readwrite','base',undefined).catch(()=>{});
     base=null;workbook=null;
+    closeEntry();
     get('workspace').hidden=true;
-    get('viewToggle').disabled=true;
-    showReports(false);
+    get('newEntry').hidden=true;
   }
   showSyncState();
   status(count?'Signed out. Your unsynced changes are kept on this device.':'Signed out. The ledger copy was removed from this device.');

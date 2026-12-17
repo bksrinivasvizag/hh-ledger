@@ -18,10 +18,10 @@
 body{margin:0}
 [hidden]{display:none!important}
 h1,h2,p{margin:0}
-button,input,select{font:inherit;color:#15332d;background:#fff;border:1px solid #a6bfb6;border-radius:9px;padding:8px 10px;min-width:0;max-width:100%}
+button,input,select,textarea{font:inherit;color:#15332d;background:#fff;border:1px solid #a6bfb6;border-radius:9px;padding:8px 10px;min-width:0;max-width:100%}
 button{cursor:pointer;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
-:is(button,input,select):focus-visible{outline:3px solid #29927a;outline-offset:2px}
+:is(button,input,select,textarea):focus-visible{outline:3px solid #29927a;outline-offset:2px}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:var(--dark);color:#fff;
   padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
 .logo{width:30px;height:30px;border-radius:8px;background:var(--pale);color:var(--dark);font-weight:700;display:grid;place-items:center;font-size:14px;flex:none}
@@ -65,6 +65,8 @@ main{max-width:900px;margin:0 auto;padding:10px 12px calc(84px + env(safe-area-i
 .search-bar .wide{grid-column:1/-1}
 .search-bar label,dialog label,.report-filters label{display:grid;gap:3px;font-size:14px;font-weight:600}
 .search-bar input,dialog input,.report-filters select{width:100%;font-size:16px}
+/* Remarks: room for 2 lines, growing to 6 as you type (one line per item of a bill, for example). */
+dialog textarea{width:100%;font-size:16px;line-height:1.35;resize:vertical;field-sizing:content;min-height:calc(2lh + 18px);max-height:calc(6lh + 18px)}
 .count{padding:0 14px 8px;font-size:14px;color:var(--muted)}
 .exports{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .exports button{font-size:14px;padding:6px 10px}
@@ -100,6 +102,7 @@ dialog h2:focus{outline:none}
 @media (max-width:899px){
   dialog{margin:calc(8px + env(safe-area-inset-top)) auto auto}
   dialog form{padding:14px;gap:8px}
+  dialog textarea{min-height:calc(1lh + 18px)}
 }
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .pair>*{min-width:0}
@@ -189,7 +192,7 @@ dialog h2:focus{outline:none}
    <label>Income (₹)<input id="inAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
    <label>Expense (₹)<input id="outAmount" type="number" min="0" step=".01" inputmode="decimal"></label>
   </div>
-  <label>Remarks<input id="remarks" maxlength="500" autocomplete="off"></label>
+  <label>Remarks<textarea id="remarks" rows="2" maxlength="500" autocomplete="off" placeholder="One item per line"></textarea></label>
   <div class="swatches" id="highlightField" role="group" aria-label="Highlight"><span>Highlight</span></div>
   <p class="saved" id="entrySaved" role="status"></p>
   <p class="error" id="entryError" role="alert"></p>
@@ -1220,12 +1223,15 @@ function cancelEntry() {
   return true;
 }
 entryDialog.addEventListener('cancel',event=>{event.preventDefault();cancelEntry();});
+let closingBack=false;
 entryDialog.addEventListener('close',()=>{
   editing=null;
-  if (history.state?.entryDialog) history.back();
+  if (history.state?.entryDialog) {closingBack=true;history.back();}
 });
 // The phone's Back button closes the window instead of leaving the app.
 addEventListener('popstate',()=>{
+  // Skip the step back made when the window closed, even if a new window opened meanwhile.
+  if (closingBack) {closingBack=false;return;}
   if (entryDialog.open && !cancelEntry()) history.pushState({entryDialog:true},'');
 });
 get('cancelEntry').onclick=cancelEntry;

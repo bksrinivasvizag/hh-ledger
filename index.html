@@ -96,6 +96,11 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100vw - 20px))
 dialog::backdrop{background:#0d2a2480}
 dialog form{padding:16px;display:grid;gap:10px}
 dialog h2:focus{outline:none}
+/* Phones and tablets: open the entry window at the top, so the keyboard doesn't cover it. */
+@media (max-width:899px){
+  dialog{margin:calc(8px + env(safe-area-inset-top)) auto auto}
+  dialog form{padding:14px;gap:8px}
+}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .pair>*{min-width:0}
 @media (max-width:480px){.date-description label:last-child{grid-column:1/-1}}
@@ -105,8 +110,13 @@ dialog h2:focus{outline:none}
 .swatches button[aria-pressed=true]{outline:3px solid var(--green);outline-offset:1px}
 .error{color:var(--out);font-size:14px}
 .error:empty{display:none}
+.saved{color:var(--in);font-size:14px;font-weight:600}
+.saved:empty{display:none}
 .actions{display:flex;gap:8px;align-items:center}
 .actions .spacer{flex:1}
+.actions{flex-wrap:wrap;justify-content:flex-end}
+.actions button{white-space:nowrap;flex:none}
+@media (max-width:480px){.actions{gap:6px}.actions button{padding:8px 9px;font-size:15px}}
 .primary{background:var(--green);border-color:var(--green);color:#fff}
 .danger{color:var(--out);border-color:#e2a9a9}
 </style>
@@ -181,11 +191,13 @@ dialog h2:focus{outline:none}
   </div>
   <label>Remarks<input id="remarks" maxlength="500" autocomplete="off"></label>
   <div class="swatches" id="highlightField" role="group" aria-label="Highlight"><span>Highlight</span></div>
+  <p class="saved" id="entrySaved" role="status"></p>
   <p class="error" id="entryError" role="alert"></p>
   <div class="actions">
    <button type="button" class="danger" id="deleteEntry">Delete</button>
    <span class="spacer"></span>
    <button type="button" id="cancelEntry">Cancel</button>
+   <button type="submit" id="saveAnother">Save &amp; add another</button>
    <button type="submit" class="primary">Save</button>
   </div>
  </form>
@@ -1181,6 +1193,7 @@ function openEntry(record=null) {
   editing=record;
   get('entryForm').reset();
   entryError('');
+  get('entrySaved').textContent='';
   get('descriptionSuggestions').replaceChildren();
   get('entryTitle').textContent=record?'Edit entry':'New entry';
   get('date').value=record?(isoDate(record.date)?record.date:''):today();
@@ -1192,6 +1205,7 @@ function openEntry(record=null) {
   pickHighlight(record?.highlightColor);
   get('highlightField').hidden=!hasAmounts;
   get('deleteEntry').hidden=!record || !hasAmounts;
+  get('saveAnother').hidden=Boolean(record);
   startValues=entryValues();
   entryDialog.showModal();
   history.pushState({entryDialog:true},'');
@@ -1215,6 +1229,7 @@ addEventListener('popstate',()=>{
   if (entryDialog.open && !cancelEntry()) history.pushState({entryDialog:true},'');
 });
 get('cancelEntry').onclick=cancelEntry;
+get('entryForm').addEventListener('input',()=>{get('entrySaved').textContent='';});
 get('newEntry').onclick=()=>openEntry();
 get('entryForm').onsubmit=event=>{
   event.preventDefault();
@@ -1243,7 +1258,16 @@ get('entryForm').onsubmit=event=>{
     if ((year!=='all' && !key.startsWith(year+'-')) || (month!=='all' && !key.endsWith('-'+month))) {
       get('yearFilter').value='all';get('monthFilter').value='all';
     }
-    closeEntry();render();
+    render();
+    if (event.submitter?.id!=='saveAnother') {closeEntry();return;}
+    // Save & add another: the entry is saved; clear the window for the next one, keeping the date.
+    for (const id of ['description','inAmount','outAmount','remarks']) get(id).value='';
+    get('descriptionSuggestions').replaceChildren();
+    pickHighlight(undefined);
+    entryError('');
+    get('entrySaved').textContent='Saved “'+description+'”. Add the next entry.';
+    startValues=entryValues();
+    get('description').focus();
     return;
   }
   let record;

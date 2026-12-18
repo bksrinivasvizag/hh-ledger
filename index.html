@@ -396,9 +396,15 @@ async function openFile(file) {
     const number = Number(row.getAttribute('r'));
     rows.set(number,row);
     const values = Array(6).fill(null);
+    let id=null;
     for (const cell of row.children) {
       const col = cell.getAttribute('r').replace(/\d+$/,'');
       const value = readCell(cell,strings);
+      if (col === ID_COLUMN && !local(cell,'f')) {
+        // Column G: the row's ID, which the app uses to find the row again. Hidden in Excel.
+        if (number>1 && value!==null && value!=='') id=String(value);
+        continue;
+      }
       if (!/^[A-F]$/.test(col)) {
         if (value !== null || local(cell,'f')) unsupported('Choose a ledger containing only the six supported columns.');
         continue;
@@ -417,7 +423,7 @@ async function openFile(file) {
     const balance=asNumber(values[4]);
     if (balance!==null) lastBalance={row:number,value:balance};
     records.push({row:number,date:dateText(values[0],epoch),description:String(values[1]??''),
-      income:asNumber(values[2]),expense:asNumber(values[3]),balance,remarks:String(values[5]??''),fresh:false,
+      income:asNumber(values[2]),expense:asNumber(values[3]),balance,remarks:String(values[5]??''),fresh:false,id,
       deleted:row.getAttribute('hidden')==='1' && [0,1,2,3,5].every(index=>values[index]===null || values[index]==='')});
   }
   if (!rows.has(1)) unsupported('The six column headers must be in row 1.');
@@ -531,6 +537,7 @@ function writeRecord(record) {
   setCell(row,'A','date',record.date,workbook.dateStyle);
   setCell(row,'B','text',record.description);
   setCell(row,'F','text',record.remarks);
+  if (record.id) setCell(row,ID_COLUMN,'text',record.id);
   setCell(row,'C','number',record.income);
   setCell(row,'D','number',record.expense);
 }
@@ -804,6 +811,9 @@ function showWorkbook(opened) {
   render();
 }
 function applyAdd(entry) {
+  // The same entry, with the same ID, is already in this copy: it was saved before (for example,
+  // OneDrive took the upload but its answer never arrived), so don't add it a second time.
+  if (entry.id && workbook.records.some(record=>!record.deleted && record.id===entry.id)) return ALREADY_DONE;
   if (insertBackdatedEntry(entry)) return true;
   const record={...entry,row:workbook.lastUsed+1,fresh:true};
   workbook.records.push(record);
@@ -945,6 +955,52 @@ async function writeExcelHighlights(parts,serialize) {
   dxfs.setAttribute('count',dxfs.children.length);
   parts.set(stylesPath,serialize(styles));
 }
+// Column G gets a short random ID for every row, so a change made on one device finds exactly
+// the same row on another, even when rows were inserted above it or two rows look identical.
+// The column is hidden in Excel. Rows typed in Excel get their ID the next time the app saves.
+const ID_COLUMN='G';
+const newRowId=()=>Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36).padStart(7,'0')).join('');
+function addRowIds() {
+  const sheet=workbook.sheet;
+  const header=workbook.rows.get(1);
+  if (header && !Array.from(header.children).some(cell=>cell.getAttribute('r')===ID_COLUMN+'1')) {
+    setCell(header,ID_COLUMN,'text','ID',Array.from(header.children).find(cell=>cell.getAttribute('r')==='F1')?.getAttribute('s'));
+    header.removeAttribute('spans');
+  }
+  for (const record of workbook.records) {
+    if (record.deleted || record.id) continue;
+    const row=workbook.rows.get(record.row);
+    if (!row) continue;
+    record.id=newRowId();
+    setCell(row,ID_COLUMN,'text',record.id);
+    row.removeAttribute('spans');
+  }
+  // Hide column G (7), splitting any column setting that also covers other columns.
+  let cols=all(sheet,'cols')[0];
+  if (!cols) {
+    cols=sheet.createElementNS(mainNS,'cols');
+    sheet.documentElement.insertBefore(cols,workbook.data);
+  }
+  for (const col of Array.from(cols.children)) {
+    const min=Number(col.getAttribute('min')), max=Number(col.getAttribute('max'));
+    if (min>7 || max<7) continue;
+    const piece=(from,to)=>{
+      const copy=col.cloneNode(false);
+      copy.setAttribute('min',from);copy.setAttribute('max',to);
+      cols.insertBefore(copy,col);
+      return copy;
+    };
+    if (min<7) piece(min,6);
+    piece(7,7).setAttribute('hidden','1');
+    if (max>7) piece(8,max);
+    col.remove();
+  }
+  if (!Array.from(cols.children).some(col=>Number(col.getAttribute('min'))<=7 && Number(col.getAttribute('max'))>=7)) {
+    const col=sheet.createElementNS(mainNS,'col');
+    for (const [name,value] of [['min',7],['max',7],['width',16],['hidden',1],['customWidth',1]]) col.setAttribute(name,value);
+    cols.insertBefore(col,Array.from(cols.children).find(item=>Number(item.getAttribute('min'))>7)??null);
+  }
+}
 async function exportWorkbook() {
   const parts=new Map(workbook.parts);
   const serialize = document => storedPart(utf8.encode(new XMLSerializer().serializeToString(document)));
@@ -964,10 +1020,11 @@ async function exportWorkbook() {
   }
   const filter=all(workbook.sheet,'autoFilter')[0];
   if (filter) filter.setAttribute('ref','A1:F'+workbook.lastUsed);
+  addRowIds();
   const dimension=all(workbook.sheet,'dimension')[0];
   if (dimension) {
     const last=Math.max(workbook.lastUsed,...workbook.rows.keys());
-    dimension.setAttribute('ref','A1:F'+last);
+    dimension.setAttribute('ref','A1:'+ID_COLUMN+last);
   }
   await writeExcelHighlights(parts,serialize);
   parts.set(workbook.sheetPath,serialize(workbook.sheet));
@@ -1171,7 +1228,7 @@ get('views').onclick=event=>{
 
 // The entry window: + opens it empty; tapping an entry opens it filled in.
 const entryDialog=get('entryDialog');
-let editing=null, chosenHighlight, startValues='';
+let editing=null, editingTarget=null, chosenHighlight, startValues='';
 for (const [color,value] of [['none','#fff'],...Object.entries(highlightColors)]) {
   const swatch=element('button');
   swatch.type='button';
@@ -1194,6 +1251,7 @@ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOS
 function openEntry(record=null) {
   if (!workbook || entryDialog.open) return;
   editing=record;
+  editingTarget=record?targetOf(record):null;
   get('entryForm').reset();
   entryError('');
   get('entrySaved').textContent='';
@@ -1251,11 +1309,10 @@ get('entryForm').onsubmit=event=>{
     if (!description) {entryError('Enter a description.');return;}
     // One entry may have Income, Expense, or both (for example money received and handed back).
     if (!(income>0 || expense>0)) {entryError('Enter a positive amount in Income, Expense, or both.');return;}
-    const entry={date,description,income,expense,remarks};
+    const entry={date,description,income,expense,remarks,id:newRowId()};
     if (!userChange({type:'add',entry})) {failed();return;}
     if (chosenHighlight) {
-      const key=recordKey(entry);
-      const added=workbook.records.filter(record=>!record.deleted && recordKey(record)===key).sort((a,b)=>b.row-a.row)[0];
+      const added=workbook.records.find(record=>!record.deleted && record.id===entry.id);
       if (added) userChange({type:'highlight',target:targetOf(added),color:chosenHighlight});
     }
     // Make sure the new entry is in view.
@@ -1277,8 +1334,9 @@ get('entryForm').onsubmit=event=>{
     return;
   }
   let record;
-  try {record=findTarget(targetOf(editing));}
-  catch {entryError('This entry was changed on another device. Close this window and open the entry again.');return;}
+  try {record=findTarget(editingTarget);}
+  catch {record=null;}
+  if (!record || record===ALREADY_DONE) {entryError('This entry was changed on another device. Close this window and open the entry again.');return;}
   const hasAmounts=record.income!==null || record.expense!==null;
   if (!date && isoDate(record.date)) {entryError('Enter a date.');return;}
   if (!description && record.description) {entryError('Enter a description.');return;}
@@ -1301,8 +1359,9 @@ get('entryForm').onsubmit=event=>{
 get('deleteEntry').onclick=()=>{
   if (!editing) return;
   let record;
-  try {record=findTarget(targetOf(editing));}
-  catch {entryError('This entry was changed on another device. Close this window and open the entry again.');return;}
+  try {record=findTarget(editingTarget);}
+  catch {record=null;}
+  if (!record || record===ALREADY_DONE) {entryError('This entry was changed on another device. Close this window and open the entry again.');return;}
   if (!confirm('Delete “'+(record.description||'this entry')+'” from '+workbook.name+'?')) return;
   if (!userChange({type:'delete',target:targetOf(record)})) {entryError(get('status').textContent);render();return;}
   closeEntry();render();
@@ -1319,15 +1378,65 @@ let base=null;            // the workbook as last synced: {itemId,name,eTag,cTag
 let pending=[];           // changes not yet saved to OneDrive
 let busyRebuilding=false; // true while the workbook is rebuilt or exported
 const recordKey=record=>JSON.stringify([record.date,record.description,record.income,record.expense,record.remarks]);
-const targetOf=record=>({row:record.row,key:recordKey(record)});
-function findTarget(target) {
-  const matches=workbook.records.filter(record=>!record.deleted && recordKey(record)===target.key);
-  if (!matches.length) {
-    const error=new Error('The entry was changed or removed on another device.');
-    error.conflict=true;
-    throw error;
+// A change remembers its row by ID, and also by its details, its place among identical rows and
+// the rows around it, for rows that have no ID yet.
+const ALREADY_DONE=Symbol('already done');
+const conflict=message=>{
+  const error=new Error(message??'The entry was changed or removed on another device.');
+  error.conflict=true;
+  return error;
+};
+function rowsInOrder() {
+  return workbook.records.filter(record=>!record.deleted).sort((a,b)=>a.row-b.row);
+}
+function neighbours(record,ordered) {
+  const index=ordered.indexOf(record);
+  return [ordered[index-1],ordered[index+1]].map(item=>item?recordKey(item):null);
+}
+function targetOf(record) {
+  const key=recordKey(record);
+  const ordered=rowsInOrder();
+  const twins=ordered.filter(item=>recordKey(item)===key);
+  const [before,after]=neighbours(record,ordered);
+  return {row:record.row,key,id:record.id??null,nth:twins.indexOf(record),twins:twins.length,before,after};
+}
+function findTarget(target,change) {
+  if (target.id) {
+    const record=workbook.records.find(item=>item.id===target.id);
+    if (record?.deleted) {
+      // The row was deleted. A delete is then already done; anything else can't be applied.
+      if (change?.type==='delete') return ALREADY_DONE;
+      throw conflict();
+    }
+    if (record) {
+      if (recordKey(record)===target.key) return record;
+      // Already changed to the new value: this change was saved before.
+      if (change?.type==='edit' && record[change.field]===change.value) return ALREADY_DONE;
+      throw conflict();
+    }
+    // No row has this ID (for example, another device gave the rows their IDs first):
+    // find the row by its details instead, below.
   }
-  return matches.reduce((best,record)=>Math.abs(record.row-target.row)<Math.abs(best.row-target.row)?record:best);
+  const ordered=rowsInOrder();
+  const matches=ordered.filter(record=>recordKey(record)===target.key);
+  if (!matches.length) {
+    if (change?.type==='delete') return ALREADY_DONE;
+    throw conflict();
+  }
+  // Changes kept from the previous version of the app: closest row, as before.
+  if (target.twins===undefined) {
+    return matches.reduce((best,record)=>Math.abs(record.row-target.row)<Math.abs(best.row-target.row)?record:best);
+  }
+  if (matches.length===1 && target.twins===1) return matches[0];
+  // Identical rows keep their order when rows are inserted or removed elsewhere.
+  if (matches.length===target.twins && matches[target.nth]) return matches[target.nth];
+  const byPlace=matches.filter(record=>{
+    const [before,after]=neighbours(record,ordered);
+    return before===target.before && after===target.after;
+  });
+  if (byPlace.length===1) return byPlace[0];
+  const description=JSON.parse(target.key)[1]||'this entry';
+  throw conflict('There are '+matches.length+' identical entries “'+description+'”, so the app could not tell which one was meant. Open the entry again and redo the change');
 }
 function applyEdit(record,field,value) {
   const column={date:'A',description:'B',income:'C',expense:'D',remarks:'F'}[field];
@@ -1344,7 +1453,8 @@ function applyEdit(record,field,value) {
 }
 function applyChange(change) {
   if (change.type==='add') return applyAdd(change.entry);
-  const record=findTarget(change.target);
+  const record=findTarget(change.target,change);
+  if (record===ALREADY_DONE) return ALREADY_DONE;
   if (change.type==='edit') return applyEdit(record,change.field,change.value);
   if (change.type==='delete') return removeLedgerRow(record.row);
   if (change.type==='highlight') {record.highlightColor=change.color??undefined;return;}
@@ -1394,7 +1504,8 @@ async function rebuild(bytes,changes) {
   workbook=opened;
   const kept=[], skipped=[];
   for (const change of changes) {
-    try {applyChange(change);kept.push(change);}
+    // A change that is already in this copy is finished: drop it.
+    try {if (applyChange(change)!==ALREADY_DONE) kept.push(change);}
     catch(error) {skipped.push(describeChange(change)+(error.conflict?'':' ('+error.message.replace(/\.$/,'')+')'));}
   }
   if (first) showWorkbook(workbook);
@@ -1574,12 +1685,30 @@ async function sync() {
   const skipped=[];
   let saved=false, refreshed=false, opened=false;
   try {
+    // An upload whose answer never arrived (connection lost, app closed): see below.
+    let unconfirmed=await store('readonly','unconfirmed').catch(()=>null);
     for (let attempt=0;;attempt++) {
       const item=await remoteItem();
       offline=false;
+      if (unconfirmed && base && item.id===base.itemId && item.cTag===base.cTag) {
+        // OneDrive's copy is unchanged, so that upload never arrived. The changes are still waiting.
+        unconfirmed=null;
+        await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      }
       if (!base || item.id!==base.itemId || item.cTag!==base.cTag) {
         if (!base) status('Opening '+item.name+' from OneDrive…');
         const bytes=await download(item);
+        if (unconfirmed) {
+          // If OneDrive's copy is exactly the file this device uploaded, that upload did succeed:
+          // its changes are already in the file, so they must not be applied a second time.
+          if (await fingerprint(bytes)===unconfirmed.hash) {
+            pending=pending.slice(unconfirmed.count);
+            saved=true;
+            await savePending();
+          }
+          unconfirmed=null;
+          await store('readwrite','unconfirmed',undefined).catch(()=>{});
+        }
         await withRebuildLock(async()=>{
           const previous=base;
           opened=!previous;refreshed=Boolean(previous);
@@ -1607,12 +1736,22 @@ async function sync() {
         count=pending.length;
       });
       await dailyBackup(item);
+      // Remember what is being uploaded, in case the upload arrives but OneDrive's answer doesn't.
+      unconfirmed={hash:await fingerprint(bytes),count};
+      await store('readwrite','unconfirmed',unconfirmed).catch(()=>{});
       const response=await graph('/me/drive/items/'+encodeURIComponent(base.itemId)+'/content',
         {method:'PUT',headers:{'If-Match':base.eTag,'Content-Type':excelType},body:bytes});
+      if (response.status===412 || !response.ok) {
+        // OneDrive answered and did not take the file, so nothing was saved.
+        unconfirmed=null;
+        await store('readwrite','unconfirmed',undefined).catch(()=>{});
+      }
       // 412: another device saved first. Get its copy, apply these changes again, retry.
       if (response.status===412 && attempt<4) continue;
       if (!response.ok) throw await graphError(response);
       const result=await response.json();
+      unconfirmed=null;
+      await store('readwrite','unconfirmed',undefined).catch(()=>{});
       base={...base,eTag:result.eTag,cTag:result.cTag,bytes:bytes.buffer};
       pending=pending.slice(count);
       saved=true;

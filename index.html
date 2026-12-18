@@ -402,7 +402,7 @@ async function openFile(file) {
       const value = readCell(cell,strings);
       if (col === ID_COLUMN && !local(cell,'f')) {
         // Column G: the row's ID, which the app uses to find the row again. Hidden in Excel.
-        if (number>1 && value!==null && value!=='') id=String(value);
+        if (number>1 && value!==null && value!=='') id=String(value).trim();
         continue;
       }
       if (!/^[A-F]$/.test(col)) {
@@ -454,6 +454,7 @@ async function openFile(file) {
     } catch {}
   }
   for (const record of records) record.highlightColor=colors.get(record.row);
+  checkRowIds(records);
   return {name:file.name,parts,sheetPath,sheet,data,rows,records,epoch,dateStyle,balanceStyle,lastBalance,lastUsed,hash};
 }
 function repairOpeningBalance(rows,records) {
@@ -537,7 +538,10 @@ function writeRecord(record) {
   setCell(row,'A','date',record.date,workbook.dateStyle);
   setCell(row,'B','text',record.description);
   setCell(row,'F','text',record.remarks);
-  if (record.id) setCell(row,ID_COLUMN,'text',record.id);
+  if (record.id) {
+    record.idCell=idCell(record);
+    setCell(row,ID_COLUMN,'text',record.idCell);
+  }
   setCell(row,'C','number',record.income);
   setCell(row,'D','number',record.expense);
 }
@@ -959,6 +963,30 @@ async function writeExcelHighlights(parts,serialize) {
 // the same row on another, even when rows were inserted above it or two rows look identical.
 // The column is hidden in Excel. Rows typed in Excel get their ID the next time the app saves.
 const ID_COLUMN='G';
+// The cell holds "ID.check": the check is a short code made from the row's details. If a row and
+// its ID got separated in Excel (sorted or moved without column G), or the row was changed in
+// Excel, the check no longer fits and the ID is ignored; the row is then found by its details
+// and gets a new ID at the next save.
+function idCheck(record) {
+  let hash=0x811c9dc5;
+  for (const char of recordKey(record)) hash=Math.imul(hash^char.codePointAt(0),0x01000193);
+  return (hash>>>0).toString(36);
+}
+const idCell=record=>record.id+'.'+idCheck(record);
+function checkRowIds(records) {
+  const count=new Map();
+  for (const record of records) {
+    record.idCell=record.id;
+    if (!record.id) continue;
+    const dot=record.id.lastIndexOf('.');
+    // An ID saved before checks existed (no dot) is kept; it gets its check at the next save.
+    if (dot>0) record.id=record.id.slice(dot+1)===idCheck(record) ? record.id.slice(0,dot) : null;
+    if (record.id) count.set(record.id,(count.get(record.id)??0)+1);
+  }
+  // The same ID on two rows (a row copied in Excel): neither can be trusted, so both are found by
+  // their details and get new IDs at the next save.
+  for (const record of records) if (record.id && count.get(record.id)>1) record.id=null;
+}
 const newRowId=()=>Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36).padStart(7,'0')).join('');
 function addRowIds() {
   const sheet=workbook.sheet;
@@ -967,12 +995,19 @@ function addRowIds() {
     setCell(header,ID_COLUMN,'text','ID',Array.from(header.children).find(cell=>cell.getAttribute('r')==='F1')?.getAttribute('s'));
     header.removeAttribute('spans');
   }
+  const used=new Set(workbook.records.map(record=>record.id).filter(Boolean));
   for (const record of workbook.records) {
-    if (record.deleted || record.id) continue;
+    if (record.deleted) continue;
     const row=workbook.rows.get(record.row);
     if (!row) continue;
-    record.id=newRowId();
-    setCell(row,ID_COLUMN,'text',record.id);
+    if (!record.id) {
+      do record.id=newRowId(); while (used.has(record.id));
+      used.add(record.id);
+    }
+    const value=idCell(record);
+    if (record.idCell===value) continue;
+    setCell(row,ID_COLUMN,'text',value);
+    record.idCell=value;
     row.removeAttribute('spans');
   }
   // Hide column G (7), splitting any column setting that also covers other columns.
@@ -1019,7 +1054,7 @@ async function exportWorkbook() {
     parts.delete('xl/calcChain.xml');
   }
   const filter=all(workbook.sheet,'autoFilter')[0];
-  if (filter) filter.setAttribute('ref','A1:F'+workbook.lastUsed);
+  if (filter) filter.setAttribute('ref','A1:'+ID_COLUMN+workbook.lastUsed);
   addRowIds();
   const dimension=all(workbook.sheet,'dimension')[0];
   if (dimension) {
@@ -1750,13 +1785,13 @@ async function sync() {
       if (response.status===412 && attempt<4) continue;
       if (!response.ok) throw await graphError(response);
       const result=await response.json();
-      unconfirmed=null;
-      await store('readwrite','unconfirmed',undefined).catch(()=>{});
       base={...base,eTag:result.eTag,cTag:result.cTag,bytes:bytes.buffer};
       pending=pending.slice(count);
       saved=true;
       await store('readwrite','base',base);
       await savePending();
+      unconfirmed=null;
+      await store('readwrite','unconfirmed',undefined).catch(()=>{});
       if (!pending.length) break;
     }
     syncProblem='';
